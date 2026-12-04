@@ -4,6 +4,7 @@ const { extractFilters } = require("../services/extractFilters");
 const { validateFilters } = require("../services/validateFilters");
 const { searchProperties } = require("../services/propertySearch");
 const { aiSearchLimiter } = require("../middleware/rateLimit");
+const { tryUseAiCall } = require("../services/dailyCap");
 
 const router = express.Router();
 const MAX_SENTENCE_LENGTH = 300;
@@ -26,6 +27,9 @@ router.post("/ai", aiSearchLimiter, async (req, res, next) => {
     let usedAI = true;
 
     try {
+      if (!tryUseAiCall()) {
+        throw new Error("Daily AI limit reached");
+      }
       const { raw } = await extractFilters(sentence);
       const checked = validateFilters(raw);
       filters = checked.filters;
