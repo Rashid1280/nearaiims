@@ -3,11 +3,12 @@ const AppError = require("../utils/AppError");
 const { extractFilters } = require("../services/extractFilters");
 const { validateFilters } = require("../services/validateFilters");
 const { searchProperties } = require("../services/propertySearch");
+const { aiSearchLimiter } = require("../middleware/rateLimit");
 
 const router = express.Router();
 const MAX_SENTENCE_LENGTH = 300;
 
-router.post("/ai", async (req, res, next) => {
+router.post("/ai", aiSearchLimiter, async (req, res, next) => {
   try {
     const sentence =
       typeof req.body?.sentence === "string" ? req.body.sentence.trim() : "";

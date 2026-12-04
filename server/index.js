@@ -12,6 +12,7 @@ const errorHandler = require("./middleware/errorHandler");
 const cors = require("cors");
 
 const app = express();
+app.set("trust proxy", 1);
 app.use(
   "/api/webhooks",
   express.raw({ type: "application/json" }),
