@@ -53,6 +53,8 @@ function Properties() {
 
   function handleSearch(e) {
     e.preventDefault();
+    setAiMessage("");
+    setAiNotApplied([]);
     fetchProperties();
   }
 
