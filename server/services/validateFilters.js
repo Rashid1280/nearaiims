@@ -50,6 +50,7 @@ function validateFilters(raw) {
     "max price",
     notApplied,
   );
+  if (minPrice === 0) minPrice = undefined;
   if (minPrice !== undefined && maxPrice !== undefined && minPrice > maxPrice) {
     notApplied.push(`price range: ${minPrice} to ${maxPrice}`);
     minPrice = undefined;

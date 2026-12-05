@@ -53,3 +53,8 @@ test("survives garbage input", () => {
   assert.deepStrictEqual(validateFilters(null), empty);
   assert.deepStrictEqual(validateFilters("hello"), empty);
 });
+test("treats a minimum of 0 as no minimum", () => {
+  const out = validateFilters({ minPrice: 0, maxPrice: 800 });
+  assert.deepStrictEqual(out.filters, { maxPrice: 800 });
+  assert.deepStrictEqual(out.notApplied, []);
+});
