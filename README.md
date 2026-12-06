@@ -88,6 +88,8 @@ the filter boxes so you can see and edit what it understood, anything it could
 not filter on is listed as "Could not apply", and if the AI is unavailable a
 notice appears while the manual filters keep working.
 
+<img src="docs/screenshots/ai-search.png" width="260"><br/><sub>AI search: the sentence fills the filters, and wishes that cannot be filtered are listed</sub>
+
 ### Design decisions
 
 - **Validation in code, not in the prompt.** The prompt asks; the code
@@ -114,6 +116,11 @@ notice appears while the manual filters keep working.
 | `AI_DAILY_CAP`           | AI calls per day, all users together                                                       | 100                     |
 | `TRUST_PROXY_HOPS`       | Number of proxies in front of the server; verify on your host with `DEBUG_IP`              | 1                       |
 | `DEBUG_IP`               | `true` logs the client IP the server sees; for checking proxy settings only                | off                     |
+
+**Deploying behind a proxy:** on Render, set `TRUST_PROXY_HOPS=3`. I measured
+this with `DEBUG_IP`: requests pass through Cloudflare and Render's own
+proxies, so with the default of 1 every visitor appeared as Render's internal
+address and shared one rate-limit counter. Locally, the default of 1 is correct.
 
 ### Testing
 
