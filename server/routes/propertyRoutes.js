@@ -6,6 +6,7 @@ const AppError = require("../utils/AppError");
 const jwt = require("jsonwebtoken");
 const Booking = require("../models/Booking");
 const { todayInIndia } = require("../utils/pricing");
+const { searchProperties } = require("../services/propertySearch");
 
 const router = express.Router();
 
@@ -37,26 +38,12 @@ router.post(
 router.get("/", async (req, res, next) => {
   try {
     const { location, propertyType, minPrice, maxPrice } = req.query;
-
-    // filter object - late query parameters will also be added as key vaule pairs
-    const filter = { isAvailable: true };
-
-    // partial, case-insensitive location match
-    if (location) {
-      filter.location = { $regex: location, $options: "i" };
-    }
-    if (propertyType) {
-      filter.propertyType = propertyType;
-    }
-    if (minPrice || maxPrice) {
-      filter.pricePerNight = {};
-      if (minPrice) filter.pricePerNight.$gte = Number(minPrice);
-      if (maxPrice) filter.pricePerNight.$lte = Number(maxPrice);
-    }
-
-    const properties = await Property.find(filter).select(
-      "-ownerContactNumber",
-    );
+    const properties = await searchProperties({
+      location,
+      propertyType,
+      minPrice,
+      maxPrice,
+    });
     res.status(200).json(properties);
   } catch (error) {
     next(error);

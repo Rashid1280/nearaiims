@@ -18,6 +18,12 @@ function Properties() {
   const [minPrice, setMinPrice] = useState(searchParams.get("minPrice") || "");
   const [maxPrice, setMaxPrice] = useState(searchParams.get("maxPrice") || "");
 
+  // AI search box
+  const [aiSentence, setAiSentence] = useState("");
+  const [aiLoading, setAiLoading] = useState(false);
+  const [aiMessage, setAiMessage] = useState("");
+  const [aiNotApplied, setAiNotApplied] = useState([]);
+
   // builds the filter object and asks the backend for matching properties
   async function fetchProperties() {
     setLoading(true);
@@ -47,12 +53,73 @@ function Properties() {
 
   function handleSearch(e) {
     e.preventDefault();
+    setAiMessage("");
+    setAiNotApplied([]);
     fetchProperties();
+  }
+
+  // sends the sentence to the AI route and fills the filter form with the answer
+  async function handleAiSearch(e) {
+    e.preventDefault();
+    const sentence = aiSentence.trim();
+    if (!sentence) return;
+
+    setAiLoading(true);
+    setAiMessage("");
+    setAiNotApplied([]);
+
+    try {
+      const response = await api.post("/api/search/ai", { sentence });
+      const { filtersApplied, notApplied, results, usedAI } = response.data;
+
+      if (usedAI) {
+        setLocation(filtersApplied.location || "");
+        setPropertyType(filtersApplied.propertyType || "");
+        setMinPrice(filtersApplied.minPrice ?? "");
+        setMaxPrice(filtersApplied.maxPrice ?? "");
+      } else {
+        setAiMessage(
+          "AI search is unavailable right now. Showing all stays. You can still use the filters below.",
+        );
+      }
+      setProperties(results);
+      setAiNotApplied(notApplied);
+    } catch (err) {
+      setAiMessage(
+        err.response?.data?.message ||
+          "AI search failed. Please use the filters.",
+      );
+    } finally {
+      setAiLoading(false);
+    }
   }
 
   return (
     <div className="max-w-6xl mx-auto px-6 py-8">
       <h1 className="text-2xl font-semibold text-ink">Available Properties</h1>
+
+      <form onSubmit={handleAiSearch} className="flex gap-3 mt-6">
+        <input
+          value={aiSentence}
+          onChange={(e) => setAiSentence(e.target.value)}
+          placeholder="Describe your stay, e.g. 1 BHK in Tatibandh under 2000"
+          maxLength={300}
+          className="flex-1 border border-line rounded-md px-3 py-2 text-sm"
+        />
+        <button
+          type="submit"
+          disabled={aiLoading}
+          className="px-5 py-2 rounded-md bg-brand text-white text-sm font-medium hover:bg-brand-dark disabled:opacity-60"
+        >
+          {aiLoading ? "Thinking..." : "Ask AI"}
+        </button>
+      </form>
+      {aiMessage && <p className="mt-2 text-sm text-muted">{aiMessage}</p>}
+      {aiNotApplied.length > 0 && (
+        <p className="mt-2 text-sm text-muted">
+          Could not apply: {aiNotApplied.join(", ")}
+        </p>
+      )}
 
       <form onSubmit={handleSearch} className="flex flex-wrap gap-3 mt-6">
         <input
