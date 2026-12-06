@@ -12,7 +12,8 @@ const errorHandler = require("./middleware/errorHandler");
 const cors = require("cors");
 
 const app = express();
-app.set("trust proxy", 1);
+// how many proxies sit in front of the app; verify on Render with DEBUG_IP
+app.set("trust proxy", Number(process.env.TRUST_PROXY_HOPS) || 1);
 app.use(
   "/api/webhooks",
   express.raw({ type: "application/json" }),

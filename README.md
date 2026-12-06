@@ -112,6 +112,8 @@ notice appears while the manual filters keep working.
 | `GEMINI_TIMEOUT_MS`      | Timeout for the AI call                                                                    | 6000                    |
 | `AI_RATE_LIMIT_PER_HOUR` | AI searches per IP per hour                                                                | 10                      |
 | `AI_DAILY_CAP`           | AI calls per day, all users together                                                       | 100                     |
+| `TRUST_PROXY_HOPS`       | Number of proxies in front of the server; verify on your host with `DEBUG_IP`              | 1                       |
+| `DEBUG_IP`               | `true` logs the client IP the server sees; for checking proxy settings only                | off                     |
 
 ### Testing
 

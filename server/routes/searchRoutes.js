@@ -12,6 +12,16 @@ const MAX_SENTENCE_LENGTH = 300;
 
 router.post("/ai", aiSearchLimiter, async (req, res, next) => {
   try {
+    if (process.env.DEBUG_IP === "true") {
+      console.log(
+        "DEBUG_IP",
+        JSON.stringify({
+          ip: req.ip,
+          ips: req.ips,
+          xForwardedFor: req.headers["x-forwarded-for"],
+        }),
+      );
+    }
     const sentence =
       typeof req.body?.sentence === "string" ? req.body.sentence.trim() : "";
     if (sentence === "" || sentence.length > MAX_SENTENCE_LENGTH) {
