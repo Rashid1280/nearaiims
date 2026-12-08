@@ -15,7 +15,6 @@ import NotFound from "./pages/NotFound.jsx";
 
 function App() {
   return (
-    // column layout so the footer sits at the bottom even on short pages
     <div className="flex min-h-screen flex-col">
       <ScrollToTop />
       <Navbar />
