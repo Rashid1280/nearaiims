@@ -1,8 +1,11 @@
 import { useState, useEffect } from "react";
+import { Info, SearchX, Sparkles } from "lucide-react";
 import api from "../api/axios";
-import PropertyCard from "../components/PropertyCard.jsx";
+import PropertyCard, {
+  PropertyCardSkeleton,
+} from "../components/PropertyCard.jsx";
+import FilterBar from "../components/FilterBar.jsx";
 import { useSearchParams } from "react-router-dom";
-import { PROPERTY_TYPES } from "../constants";
 
 function Properties() {
   const [searchParams] = useSearchParams();
@@ -39,7 +42,7 @@ function Properties() {
       setProperties(response.data);
     } catch (error) {
       console.error("Failed to fetch properties:", error);
-      setError("Could not load properties. Please try again.");
+      setError("Could not load stays. Please try again.");
     } finally {
       setLoading(false);
     }
@@ -95,90 +98,116 @@ function Properties() {
   }
 
   return (
-    <div className="max-w-6xl mx-auto px-6 py-8">
-      <h1 className="text-2xl font-semibold text-ink">Available Properties</h1>
+    <div className="container-page py-10 md:py-14">
+      <h1 className="text-4xl sm:text-5xl">Stays near AIIMS Raipur</h1>
+      <p className="mt-3 max-w-xl text-lg text-muted">
+        Rooms, flats and homes for patients and their families.
+      </p>
 
-      <form onSubmit={handleAiSearch} className="flex gap-3 mt-6">
+      {/* ---------- describe it in a sentence ---------- */}
+      <form
+        onSubmit={handleAiSearch}
+        className="mt-8 flex items-center gap-2 rounded-2xl border border-field bg-white p-2 pl-3 transition-[border-color,box-shadow] focus-within:border-brand focus-within:ring-4 focus-within:ring-brand/15"
+      >
+        <span
+          className="hidden h-9 w-9 shrink-0 place-items-center rounded-full bg-mist text-brand sm:grid"
+          aria-hidden="true"
+        >
+          <Sparkles size={18} />
+        </span>
         <input
           value={aiSentence}
           onChange={(e) => setAiSentence(e.target.value)}
           placeholder="Describe your stay, e.g. 1 BHK in Tatibandh under 2000"
+          aria-label="Describe your stay in a sentence"
           maxLength={300}
-          className="flex-1 border border-line rounded-md px-3 py-2 text-sm"
+          className="min-w-0 flex-1 bg-transparent px-1 py-2 text-[0.9375rem] text-ink placeholder:text-placeholder focus:outline-hidden"
         />
         <button
           type="submit"
           disabled={aiLoading}
-          className="px-5 py-2 rounded-md bg-brand text-white text-sm font-medium hover:bg-brand-dark disabled:opacity-60"
+          className="btn btn-primary shrink-0"
         >
+          <Sparkles size={16} className="sm:hidden" aria-hidden="true" />
           {aiLoading ? "Thinking..." : "Ask AI"}
         </button>
       </form>
-      {aiMessage && <p className="mt-2 text-sm text-muted">{aiMessage}</p>}
-      {aiNotApplied.length > 0 && (
-        <p className="mt-2 text-sm text-muted">
-          Could not apply: {aiNotApplied.join(", ")}
-        </p>
-      )}
 
-      <form onSubmit={handleSearch} className="flex flex-wrap gap-3 mt-6">
-        <input
-          value={location}
-          onChange={(e) => setLocation(e.target.value)}
-          placeholder="Location"
-          className="flex-1 min-w-[140px] border border-line rounded-md px-3 py-2 text-sm"
-        />
+      <div aria-live="polite">
+        {aiMessage && (
+          <p className="mt-3 flex items-start gap-2 text-sm text-muted">
+            <Info size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
+            {aiMessage}
+          </p>
+        )}
+        {aiNotApplied.length > 0 && (
+          <p className="mt-3 flex items-start gap-2 text-sm text-muted">
+            <Info size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
+            Could not apply: {aiNotApplied.join(", ")}
+          </p>
+        )}
+      </div>
 
-        <select
-          value={propertyType}
-          onChange={(e) => setPropertyType(e.target.value)}
-          className="border border-line rounded-md px-3 py-2 text-sm"
-        >
-          <option value="">Any type</option>
-          {PROPERTY_TYPES.map((type) => (
-            <option key={type} value={type}>
-              {type}
-            </option>
-          ))}
-        </select>
+      {/* ---------- filters ---------- */}
+      <FilterBar
+        flat
+        location={location}
+        setLocation={setLocation}
+        propertyType={propertyType}
+        setPropertyType={setPropertyType}
+        minPrice={minPrice}
+        setMinPrice={setMinPrice}
+        maxPrice={maxPrice}
+        setMaxPrice={setMaxPrice}
+        onSubmit={handleSearch}
+        className="mt-4"
+      />
 
-        <input
-          type="number"
-          value={minPrice}
-          onChange={(e) => setMinPrice(e.target.value)}
-          placeholder="Min Price"
-          className="w-28 border border-line rounded-md px-3 py-2 text-sm"
-        />
-        <input
-          type="number"
-          value={maxPrice}
-          onChange={(e) => setMaxPrice(e.target.value)}
-          placeholder="Max Price"
-          className="w-28 border border-line rounded-md px-3 py-2 text-sm"
-        />
-
-        <button
-          type="submit"
-          className="px-5 py-2 rounded-md bg-brand text-white text-sm font-medium hover:bg-brand-dark"
-        >
-          Search
-        </button>
-      </form>
-
+      {/* ---------- results ---------- */}
       {loading ? (
-        <p className="text-center text-muted mt-12">Loading properties...</p>
-      ) : error ? (
-        <p className="text-center text-danger mt-12">{error}</p>
-      ) : properties.length === 0 ? (
-        <p className="text-center text-muted mt-12">
-          No properties found. Try changing your filters.
-        </p>
-      ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 mt-6">
-          {properties.map((property) => (
-            <PropertyCard key={property._id} property={property} />
-          ))}
+        <div role="status" className="mt-10">
+          <span className="sr-only">Loading stays...</span>
+          <div className="grid gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
+            {[0, 1, 2, 3, 4, 5].map((n) => (
+              <PropertyCardSkeleton key={n} />
+            ))}
+          </div>
         </div>
+      ) : error ? (
+        <div
+          role="alert"
+          className="mt-10 rounded-2xl bg-danger-soft px-6 py-10 text-center"
+        >
+          <p className="font-medium text-danger">{error}</p>
+          <button
+            onClick={fetchProperties}
+            className="btn btn-outline btn-sm mt-4"
+          >
+            Try again
+          </button>
+        </div>
+      ) : properties.length === 0 ? (
+        <div className="mt-10 flex flex-col items-center rounded-3xl bg-surface px-6 py-16 text-center">
+          <span className="grid h-14 w-14 place-items-center rounded-full bg-white text-brand">
+            <SearchX size={26} aria-hidden="true" />
+          </span>
+          <h2 className="mt-5 text-2xl">No stays found</h2>
+          <p className="mt-2 max-w-sm text-muted">
+            Try changing or removing a filter, then search again.
+          </p>
+        </div>
+      ) : (
+        <>
+          <p className="mt-10 text-sm text-muted" aria-live="polite">
+            {properties.length} {properties.length === 1 ? "stay" : "stays"}{" "}
+            available
+          </p>
+          <div className="mt-4 grid gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
+            {properties.map((property) => (
+              <PropertyCard key={property._id} property={property} />
+            ))}
+          </div>
+        </>
       )}
     </div>
   );
