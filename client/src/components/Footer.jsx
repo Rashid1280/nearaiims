@@ -8,7 +8,7 @@ function Footer() {
 
   return (
     <footer className="mt-20 border-t border-line bg-surface">
-      <div className="container-page grid gap-10 py-12 md:grid-cols-[1.6fr_1fr_1fr]">
+      <div className="container-page grid grid-cols-1 gap-10 py-12 md:grid-cols-[1.6fr_1fr_1fr]">
         <div>
           <img src="/logo.svg" alt="NearAIIMS" className="h-8 w-auto" />
           <p className="mt-4 max-w-xs text-sm text-muted">

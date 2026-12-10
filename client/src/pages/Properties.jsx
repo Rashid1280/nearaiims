@@ -167,7 +167,7 @@ function Properties() {
       {loading ? (
         <div role="status" className="mt-10">
           <span className="sr-only">Loading stays...</span>
-          <div className="grid gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="grid grid-cols-1 gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
             {[0, 1, 2, 3, 4, 5].map((n) => (
               <PropertyCardSkeleton key={n} />
             ))}
@@ -202,7 +202,7 @@ function Properties() {
             {properties.length} {properties.length === 1 ? "stay" : "stays"}{" "}
             available
           </p>
-          <div className="mt-4 grid gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="mt-4 grid grid-cols-1 gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
             {properties.map((property) => (
               <PropertyCard key={property._id} property={property} />
             ))}

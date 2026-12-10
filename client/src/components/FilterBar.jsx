@@ -23,7 +23,7 @@ function FilterBar({
         flat ? "border border-field" : "shadow-float"
       } ${className}`}
     >
-      <div className="grid flex-1 divide-y divide-line md:grid-cols-[1.5fr_1fr_0.75fr_0.75fr] md:divide-x md:divide-y-0">
+      <div className="grid flex-1 grid-cols-1 divide-y divide-line md:grid-cols-[1.5fr_1fr_0.75fr_0.75fr] md:divide-x md:divide-y-0">
         <label className="bar-cell">
           <span className="bar-label">Location</span>
           <input

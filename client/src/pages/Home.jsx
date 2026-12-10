@@ -70,7 +70,7 @@ function Home() {
     <>
       {/* ================= hero ================= */}
       <section className="container-page pt-4 sm:pt-6">
-        <div className="grid gap-8 rounded-[2rem] bg-mist px-6 pt-10 pb-6 sm:px-10 md:grid-cols-[1fr_1.1fr] md:items-center md:gap-x-4 md:pt-14 md:pb-0 lg:px-14">
+        <div className="grid grid-cols-1 gap-8 rounded-[2rem] bg-mist px-6 pt-10 pb-6 sm:px-10 md:grid-cols-[1fr_1.1fr] md:items-center md:gap-x-4 md:pt-14 md:pb-0 lg:px-14">
           <div className="order-1">
             <h1 className="animate-rise text-4xl leading-[1.04] tracking-[-0.03em] text-balance motion-reduce:animate-none sm:text-5xl lg:text-[3.5rem]">
               Find a stay near AIIMS Raipur
@@ -117,7 +117,7 @@ function Home() {
             </Link>
           </div>
 
-          <div className="mt-8 grid gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="mt-8 grid grid-cols-1 gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
             {recentLoading ? (
               <>
                 <PropertyCardSkeleton />
@@ -138,7 +138,7 @@ function Home() {
         <h2 className="max-w-md text-3xl sm:text-4xl">
           Book a stay in three steps
         </h2>
-        <ol className="mt-10 grid gap-10 md:grid-cols-3 md:gap-0 md:divide-x md:divide-line">
+        <ol className="mt-10 grid grid-cols-1 gap-10 md:grid-cols-3 md:gap-0 md:divide-x md:divide-line">
           {STEPS.map((step, index) => (
             <li key={step.title} className="md:px-8 md:first:pl-0 md:last:pr-0">
               <span
@@ -156,7 +156,7 @@ function Home() {
 
       {/* ================= for owners ================= */}
       <section className="container-page pt-24 md:pt-28">
-        <div className="grid items-center gap-8 rounded-[2rem] bg-night px-8 py-12 md:grid-cols-[1fr_auto] md:px-14 md:py-14">
+        <div className="grid grid-cols-1 items-center gap-8 rounded-[2rem] bg-night px-8 py-12 md:grid-cols-[1fr_auto] md:px-14 md:py-14">
           <div>
             <h2 className="text-3xl text-white sm:text-4xl">
               Have a spare room or flat near AIIMS?
