@@ -119,6 +119,55 @@ async function seed() {
     phone: "9000000004",
   });
 
+  const suresh = await User.create({
+    name: "Suresh Owner",
+    email: "suresh@test.com",
+    passwordHash,
+    phone: "9000000005",
+  });
+
+  const meena = await User.create({
+    name: "Meena Owner",
+    email: "meena@test.com",
+    passwordHash,
+    phone: "9000000006",
+  });
+
+  const deepak = await User.create({
+    name: "Deepak Owner",
+    email: "deepak@test.com",
+    passwordHash,
+    phone: "9000000007",
+  });
+
+  const anita = await User.create({
+    name: "Anita Dual",
+    email: "anita@test.com",
+    passwordHash,
+    phone: "9000000008",
+  });
+
+  const vikram = await User.create({
+    name: "Vikram Renter",
+    email: "vikram@test.com",
+    passwordHash,
+    phone: "9000000009",
+  });
+
+  const sunita = await User.create({
+    name: "Sunita Renter",
+    email: "sunita@test.com",
+    passwordHash,
+    phone: "9000000010",
+  });
+
+  const manoj = await User.create({
+    name: "Manoj Renter",
+    email: "manoj@test.com",
+    passwordHash,
+    phone: "9000000011",
+  });
+
   console.log("Uploading seed images to Cloudinary...");
   const imageA1 = await uploadSeedImage("nearaiims-room-1");
   const imageA2 = await uploadSeedImage("nearaiims-room-2");
