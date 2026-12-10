@@ -11,37 +11,28 @@ const {
   countNights,
   PLATFORM_FEE_PERCENT,
 } = require("./utils/pricing");
+const path = require("path");
 
 const SALT_ROUNDS = 10;
 
-// picsum.photos generates a real random photo
-// async function uploadSeedImage(seedName) {
-//   const sourceUrl = `https://picsum.photos/seed/${seedName}/800/600`;
-//   const result = await cloudinary.uploader.upload(sourceUrl, {
-//     folder: "nearaiims",
-//   });
-//   return result.secure_url;
-// }
+const IMAGE_DIR = path.join(__dirname, "seed-images");
 
-//Trial alternate for picsum
-const sources = [
-  "https://res.cloudinary.com/demo/image/upload/sample.jpg",
-  "https://res.cloudinary.com/demo/image/upload/cld-sample.jpg",
-  "https://res.cloudinary.com/demo/image/upload/cld-sample-2.jpg",
-  "https://res.cloudinary.com/demo/image/upload/cld-sample-3.jpg",
-  "https://res.cloudinary.com/demo/image/upload/cld-sample-4.jpg",
-  "https://res.cloudinary.com/demo/image/upload/cld-sample-5.jpg",
-];
-let imageCount = 0;
-
-async function uploadSeedImage(seedName) {
-  const sourceUrl = sources[imageCount % sources.length];
-  imageCount++;
-  const result = await cloudinary.uploader.upload(sourceUrl, {
+async function uploadSeedImage(folder, fileName, publicId) {
+  const filePath = path.join(IMAGE_DIR, folder, fileName);
+  const result = await cloudinary.uploader.upload(filePath, {
     folder: "nearaiims",
-    public_id: seedName,
+    public_id: publicId,
   });
   return result.secure_url;
+}
+
+async function uploadListingImages(folder, key, count) {
+  const urls = [];
+  for (let n = 1; n <= count; n++) {
+    const url = await uploadSeedImage(folder, `${n}.jpg`, `${key}-${n}`);
+    urls.push(url);
+  }
+  return urls;
 }
 
 // a date `days` from today at UTC midnight (the form parseDate returns)
