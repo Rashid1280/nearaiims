@@ -12,6 +12,7 @@ const {
   PLATFORM_FEE_PERCENT,
 } = require("./utils/pricing");
 const path = require("path");
+const fs = require("fs");
 
 const SALT_ROUNDS = 10;
 
@@ -27,8 +28,13 @@ async function uploadSeedImage(folder, fileName, publicId) {
 }
 
 async function uploadListingImages(folder, key, count) {
+  const folderPath = path.join(IMAGE_DIR, folder);
+  const available = fs
+    .readdirSync(folderPath)
+    .filter((name) => name.endsWith(".jpg")).length;
+  const total = Math.min(count, available);
   const urls = [];
-  for (let n = 1; n <= count; n++) {
+  for (let n = 1; n <= total; n++) {
     const url = await uploadSeedImage(folder, `${n}.jpg`, `${key}-${n}`);
     urls.push(url);
   }
