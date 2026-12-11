@@ -240,7 +240,7 @@ async function seed() {
     isAvailable: false,
   });
 
-  await Property.create({
+  const propertyE = await Property.create({
     owner: karan._id,
     propertyType: "1 RK",
     description: "Compact studio with a small kitchen, good for one patient.",
@@ -253,7 +253,7 @@ async function seed() {
     images: await uploadListingImages("1rk", "1rk-tatibandh", 3),
   });
 
-  await Property.create({
+  const propertyF = await Property.create({
     owner: suresh._id,
     propertyType: "Room",
     description: "Budget room with a shared bathroom, easy auto access.",
@@ -266,7 +266,7 @@ async function seed() {
     images: await uploadListingImages("room", "room-gudhiyari", 3),
   });
 
-  await Property.create({
+  const propertyG = await Property.create({
     owner: suresh._id,
     propertyType: "2 BHK",
     description: "Airy 2BHK with parking, suits a family of four.",
@@ -279,7 +279,7 @@ async function seed() {
     images: await uploadListingImages("2bhk", "2bhk-avanti", 3),
   });
 
-  await Property.create({
+  const propertyH = await Property.create({
     owner: meena._id,
     propertyType: "Independent House",
     description: "Whole house with a garden, good for a long family stay.",
@@ -292,7 +292,7 @@ async function seed() {
     images: await uploadListingImages("house", "house-pandri", 3),
   });
 
-  await Property.create({
+  const propertyI = await Property.create({
     owner: meena._id,
     propertyType: "3 BHK",
     description: "Large 3BHK for a big family, with a dining area.",
@@ -305,7 +305,7 @@ async function seed() {
     images: await uploadListingImages("3bhk", "3bhk-shankar", 3),
   });
 
-  await Property.create({
+  const propertyJ = await Property.create({
     owner: deepak._id,
     propertyType: "PG",
     description: "Two-sharing PG with study desks and a common kitchen.",
@@ -318,7 +318,7 @@ async function seed() {
     images: await uploadListingImages("pg", "pg-devendra", 3),
   });
 
-  await Property.create({
+  const propertyK = await Property.create({
     owner: anita._id,
     propertyType: "1 BHK",
     description: "Bright 1BHK on the first floor, near a pharmacy.",
@@ -331,7 +331,7 @@ async function seed() {
     images: await uploadListingImages("1bhk", "1bhk-samta", 3),
   });
 
-  await Property.create({
+  const propertyL = await Property.create({
     owner: deepak._id,
     propertyType: "Independent House",
     description: "Peaceful independent house with a gated parking area.",
