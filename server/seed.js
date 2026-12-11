@@ -11,37 +11,34 @@ const {
   countNights,
   PLATFORM_FEE_PERCENT,
 } = require("./utils/pricing");
+const path = require("path");
+const fs = require("fs");
 
 const SALT_ROUNDS = 10;
 
-// picsum.photos generates a real random photo
-// async function uploadSeedImage(seedName) {
-//   const sourceUrl = `https://picsum.photos/seed/${seedName}/800/600`;
-//   const result = await cloudinary.uploader.upload(sourceUrl, {
-//     folder: "nearaiims",
-//   });
-//   return result.secure_url;
-// }
+const IMAGE_DIR = path.join(__dirname, "seed-images");
 
-//Trial alternate for picsum
-const sources = [
-  "https://res.cloudinary.com/demo/image/upload/sample.jpg",
-  "https://res.cloudinary.com/demo/image/upload/cld-sample.jpg",
-  "https://res.cloudinary.com/demo/image/upload/cld-sample-2.jpg",
-  "https://res.cloudinary.com/demo/image/upload/cld-sample-3.jpg",
-  "https://res.cloudinary.com/demo/image/upload/cld-sample-4.jpg",
-  "https://res.cloudinary.com/demo/image/upload/cld-sample-5.jpg",
-];
-let imageCount = 0;
-
-async function uploadSeedImage(seedName) {
-  const sourceUrl = sources[imageCount % sources.length];
-  imageCount++;
-  const result = await cloudinary.uploader.upload(sourceUrl, {
+async function uploadSeedImage(folder, fileName, publicId) {
+  const filePath = path.join(IMAGE_DIR, folder, fileName);
+  const result = await cloudinary.uploader.upload(filePath, {
     folder: "nearaiims",
-    public_id: seedName,
+    public_id: publicId,
   });
   return result.secure_url;
+}
+
+async function uploadListingImages(folder, key, count) {
+  const folderPath = path.join(IMAGE_DIR, folder);
+  const available = fs
+    .readdirSync(folderPath)
+    .filter((name) => name.endsWith(".jpg")).length;
+  const total = Math.min(count, available);
+  const urls = [];
+  for (let n = 1; n <= total; n++) {
+    const url = await uploadSeedImage(folder, `${n}.jpg`, `${key}-${n}`);
+    urls.push(url);
+  }
+  return urls;
 }
 
 // a date `days` from today at UTC midnight (the form parseDate returns)
@@ -53,7 +50,14 @@ function daysFromNow(days) {
 }
 
 // creates a booking with the same price snapshot the reserve route saves
-async function createBooking(property, renter, startDays, endDays, status) {
+async function createBooking(
+  property,
+  renter,
+  startDays,
+  endDays,
+  status,
+  extra = {},
+) {
   const startDate = daysFromNow(startDays);
   const endDate = daysFromNow(endDays);
   const nights = countNights(startDate, endDate);
@@ -62,7 +66,7 @@ async function createBooking(property, renter, startDays, endDays, status) {
     nights,
     PLATFORM_FEE_PERCENT,
   );
-  const paid = status === "confirmed";
+  const paid = ["confirmed", "cancelled", "refunded"].includes(status);
 
   return Booking.create({
     property: property._id,
@@ -80,6 +84,7 @@ async function createBooking(property, renter, startDays, endDays, status) {
     razorpayOrderId: `order_seed_${startDays}`,
     razorpayPaymentId: paid ? `pay_seed_${startDays}` : undefined,
     paidAt: paid ? new Date() : undefined,
+    ...extra,
   });
 }
 
@@ -128,24 +133,67 @@ async function seed() {
     phone: "9000000004",
   });
 
-  console.log("Uploading seed images to Cloudinary...");
-  const imageA1 = await uploadSeedImage("nearaiims-room-1");
-  const imageA2 = await uploadSeedImage("nearaiims-room-2");
-  const imageB = await uploadSeedImage("nearaiims-bhk-1");
-  const imageC = await uploadSeedImage("nearaiims-pg-1");
-  const imageD = await uploadSeedImage("nearaiims-2bhk-1");
+  const suresh = await User.create({
+    name: "Suresh Owner",
+    email: "suresh@test.com",
+    passwordHash,
+    phone: "9000000005",
+  });
 
-  console.log("Creating properties...");
+  const meena = await User.create({
+    name: "Meena Owner",
+    email: "meena@test.com",
+    passwordHash,
+    phone: "9000000006",
+  });
+
+  const deepak = await User.create({
+    name: "Deepak Owner",
+    email: "deepak@test.com",
+    passwordHash,
+    phone: "9000000007",
+  });
+
+  const anita = await User.create({
+    name: "Anita Dual",
+    email: "anita@test.com",
+    passwordHash,
+    phone: "9000000008",
+  });
+
+  const vikram = await User.create({
+    name: "Vikram Renter",
+    email: "vikram@test.com",
+    passwordHash,
+    phone: "9000000009",
+  });
+
+  const sunita = await User.create({
+    name: "Sunita Renter",
+    email: "sunita@test.com",
+    passwordHash,
+    phone: "9000000010",
+  });
+
+  const manoj = await User.create({
+    name: "Manoj Renter",
+    email: "manoj@test.com",
+    passwordHash,
+    phone: "9000000011",
+  });
+
+  console.log("Creating properties (uploading photos)...");
   const propertyA = await Property.create({
     owner: asha._id,
     propertyType: "Room",
     description: "Cozy single room, walking distance to AIIMS main gate.",
     location: "Tatibandh",
     address: "12 Tatibandh Road, Raipur",
+    distanceFromAiimsKm: 0.5,
     pricePerNight: 900,
     amenities: ["furnished", "kitchenAccess"],
     ownerContactNumber: "9000000001",
-    images: [imageA1, imageA2],
+    images: await uploadListingImages("room", "room-tatibandh", 3),
     isAvailable: true,
   });
 
@@ -155,10 +203,11 @@ async function seed() {
     description: "Quiet 1BHK, ideal for a short family stay.",
     location: "Devendra Nagar",
     address: "45 Devendra Nagar, Raipur",
+    distanceFromAiimsKm: 5,
     pricePerNight: 2000,
     amenities: ["furnished", "ac", "parking"],
     ownerContactNumber: "9000000001",
-    images: [imageB],
+    images: await uploadListingImages("1bhk", "1bhk-devendra", 3),
     isAvailable: true,
   });
 
@@ -168,10 +217,11 @@ async function seed() {
     description: "Shared PG accommodation with meals included.",
     location: "Shankar Nagar",
     address: "9 Shankar Nagar, Raipur",
+    distanceFromAiimsKm: 4,
     pricePerNight: 500,
     amenities: ["kitchenAccess"],
     ownerContactNumber: "9000000002",
-    images: [imageC],
+    images: await uploadListingImages("pg", "pg-shankar", 3),
     isAvailable: true,
   });
 
@@ -182,11 +232,116 @@ async function seed() {
     description: "Spacious 2BHK, currently off the market.",
     location: "Pandri",
     address: "78 Pandri Main Road, Raipur",
+    distanceFromAiimsKm: 6,
     pricePerNight: 2500,
     amenities: ["furnished", "ac"],
     ownerContactNumber: "9000000004",
-    images: [imageD],
+    images: await uploadListingImages("2bhk", "2bhk-pandri", 3),
     isAvailable: false,
+  });
+
+  const propertyE = await Property.create({
+    owner: karan._id,
+    propertyType: "1 RK",
+    description: "Compact studio with a small kitchen, good for one patient.",
+    location: "Tatibandh",
+    address: "3 Tatibandh Chowk, Raipur",
+    distanceFromAiimsKm: 1,
+    pricePerNight: 700,
+    amenities: ["furnished", "kitchenAccess"],
+    ownerContactNumber: "9000000002",
+    images: await uploadListingImages("1rk", "1rk-tatibandh", 3),
+  });
+
+  const propertyF = await Property.create({
+    owner: suresh._id,
+    propertyType: "Room",
+    description: "Budget room with a shared bathroom, easy auto access.",
+    location: "Gudhiyari",
+    address: "21 Gudhiyari Main Road, Raipur",
+    distanceFromAiimsKm: 6,
+    pricePerNight: 600,
+    amenities: ["furnished"],
+    ownerContactNumber: "9000000005",
+    images: await uploadListingImages("room", "room-gudhiyari", 3),
+  });
+
+  const propertyG = await Property.create({
+    owner: suresh._id,
+    propertyType: "2 BHK",
+    description: "Airy 2BHK with parking, suits a family of four.",
+    location: "Avanti Vihar",
+    address: "56 Avanti Vihar, Raipur",
+    distanceFromAiimsKm: 6,
+    pricePerNight: 2800,
+    amenities: ["furnished", "ac", "kitchenAccess", "parking"],
+    ownerContactNumber: "9000000005",
+    images: await uploadListingImages("2bhk", "2bhk-avanti", 3),
+  });
+
+  const propertyH = await Property.create({
+    owner: meena._id,
+    propertyType: "Independent House",
+    description: "Whole house with a garden, good for a long family stay.",
+    location: "Pandri",
+    address: "14 Pandri Colony, Raipur",
+    distanceFromAiimsKm: 5,
+    pricePerNight: 4500,
+    amenities: ["furnished", "ac", "kitchenAccess", "parking"],
+    ownerContactNumber: "9000000006",
+    images: await uploadListingImages("house", "house-pandri", 3),
+  });
+
+  const propertyI = await Property.create({
+    owner: meena._id,
+    propertyType: "3 BHK",
+    description: "Large 3BHK for a big family, with a dining area.",
+    location: "Shankar Nagar",
+    address: "33 Shankar Nagar, Raipur",
+    distanceFromAiimsKm: 4,
+    pricePerNight: 3500,
+    amenities: ["furnished", "ac", "kitchenAccess"],
+    ownerContactNumber: "9000000006",
+    images: await uploadListingImages("3bhk", "3bhk-shankar", 3),
+  });
+
+  const propertyJ = await Property.create({
+    owner: deepak._id,
+    propertyType: "PG",
+    description: "Two-sharing PG with study desks and a common kitchen.",
+    location: "Devendra Nagar",
+    address: "8 Devendra Nagar, Raipur",
+    distanceFromAiimsKm: 5,
+    pricePerNight: 450,
+    amenities: ["kitchenAccess"],
+    ownerContactNumber: "9000000007",
+    images: await uploadListingImages("pg", "pg-devendra", 3),
+  });
+
+  const propertyK = await Property.create({
+    owner: anita._id,
+    propertyType: "1 BHK",
+    description: "Bright 1BHK on the first floor, near a pharmacy.",
+    location: "Samta Colony",
+    address: "27 Samta Colony, Raipur",
+    distanceFromAiimsKm: 7,
+    pricePerNight: 1800,
+    amenities: ["furnished", "ac"],
+    ownerContactNumber: "9000000008",
+    images: await uploadListingImages("1bhk", "1bhk-samta", 3),
+  });
+
+  const propertyL = await Property.create({
+    owner: deepak._id,
+    propertyType: "Independent House",
+    description: "Peaceful independent house with a gated parking area.",
+    location: "Tatibandh",
+    address: "5 Tatibandh Colony, Raipur",
+    distanceFromAiimsKm: 1.5,
+    pricePerNight: 4000,
+    amenities: ["furnished", "kitchenAccess", "parking"],
+    ownerContactNumber: "9000000007",
+    images: await uploadListingImages("house", "house-tatibandh", 3),
   });
 
   console.log("Creating bookings...");
@@ -201,18 +356,37 @@ async function seed() {
   // payment_failed - the card was declined
   await createBooking(propertyC, rahul, 40, 45, "payment_failed");
 
+  // more confirmed bookings, across different owners
+  await createBooking(propertyE, vikram, 12, 15, "confirmed");
+  await createBooking(propertyG, sunita, 18, 22, "confirmed");
+  await createBooking(propertyH, manoj, 25, 30, "confirmed");
+  await createBooking(propertyI, anita, 14, 17, "confirmed");
+  await createBooking(propertyL, priya, 50, 54, "confirmed");
+
+  // payment_pending and payment_failed
+  await createBooking(propertyJ, sunita, 28, 33, "payment_pending");
+  await createBooking(propertyK, vikram, 36, 38, "payment_failed");
+
+  // cancelled, refund still pending
+  await createBooking(propertyF, manoj, 45, 48, "cancelled", {
+    cancelledAt: new Date(),
+    refundId: "rfnd_seed_45",
+    refundStatus: "pending",
+  });
+
+  // refund finished
+  await createBooking(propertyK, manoj, 60, 62, "refunded", {
+    cancelledAt: new Date(),
+    refundId: "rfnd_seed_60",
+    refundStatus: "processed",
+  });
+
   console.log("Seed data created successfully.");
   console.log("All seeded users share the password: password123");
-  console.log(
-    "  asha@test.com  - owns Room + 1BHK in Tatibandh/Devendra Nagar",
-  );
-  console.log("  karan@test.com - owns PG in Shankar Nagar");
-  console.log(
-    "  priya@test.com  - renter only, has 1 confirmed + 1 payment pending booking",
-  );
-  console.log(
-    "  rahul@test.com  - dual role: owns 2BHK, also has 1 confirmed + 1 payment failed booking",
-  );
+  console.log("  owners: asha, karan, suresh, meena, deepak (@test.com)");
+  console.log("  dual role: rahul, anita - own listings and also book");
+  console.log("  renters: priya, vikram, sunita, manoj");
+  console.log("12 listings, 13 bookings across every payment status");
 }
 
 seed()
