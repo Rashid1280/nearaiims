@@ -50,7 +50,14 @@ function daysFromNow(days) {
 }
 
 // creates a booking with the same price snapshot the reserve route saves
-async function createBooking(property, renter, startDays, endDays, status) {
+async function createBooking(
+  property,
+  renter,
+  startDays,
+  endDays,
+  status,
+  extra = {},
+) {
   const startDate = daysFromNow(startDays);
   const endDate = daysFromNow(endDays);
   const nights = countNights(startDate, endDate);
@@ -59,7 +66,7 @@ async function createBooking(property, renter, startDays, endDays, status) {
     nights,
     PLATFORM_FEE_PERCENT,
   );
-  const paid = status === "confirmed";
+  const paid = ["confirmed", "cancelled", "refunded"].includes(status);
 
   return Booking.create({
     property: property._id,
@@ -77,6 +84,7 @@ async function createBooking(property, renter, startDays, endDays, status) {
     razorpayOrderId: `order_seed_${startDays}`,
     razorpayPaymentId: paid ? `pay_seed_${startDays}` : undefined,
     paidAt: paid ? new Date() : undefined,
+    ...extra,
   });
 }
 
@@ -348,18 +356,37 @@ async function seed() {
   // payment_failed - the card was declined
   await createBooking(propertyC, rahul, 40, 45, "payment_failed");
 
+  // more confirmed bookings, across different owners
+  await createBooking(propertyE, vikram, 12, 15, "confirmed");
+  await createBooking(propertyG, sunita, 18, 22, "confirmed");
+  await createBooking(propertyH, manoj, 25, 30, "confirmed");
+  await createBooking(propertyI, anita, 14, 17, "confirmed");
+  await createBooking(propertyL, priya, 50, 54, "confirmed");
+
+  // payment_pending and payment_failed
+  await createBooking(propertyJ, sunita, 28, 33, "payment_pending");
+  await createBooking(propertyK, vikram, 36, 38, "payment_failed");
+
+  // cancelled, refund still pending
+  await createBooking(propertyF, manoj, 45, 48, "cancelled", {
+    cancelledAt: new Date(),
+    refundId: "rfnd_seed_45",
+    refundStatus: "pending",
+  });
+
+  // refund finished
+  await createBooking(propertyK, manoj, 60, 62, "refunded", {
+    cancelledAt: new Date(),
+    refundId: "rfnd_seed_60",
+    refundStatus: "processed",
+  });
+
   console.log("Seed data created successfully.");
   console.log("All seeded users share the password: password123");
-  console.log(
-    "  asha@test.com  - owns Room + 1BHK in Tatibandh/Devendra Nagar",
-  );
-  console.log("  karan@test.com - owns PG in Shankar Nagar");
-  console.log(
-    "  priya@test.com  - renter only, has 1 confirmed + 1 payment pending booking",
-  );
-  console.log(
-    "  rahul@test.com  - dual role: owns 2BHK, also has 1 confirmed + 1 payment failed booking",
-  );
+  console.log("  owners: asha, karan, suresh, meena, deepak (@test.com)");
+  console.log("  dual role: rahul, anita - own listings and also book");
+  console.log("  renters: priya, vikram, sunita, manoj");
+  console.log("12 listings, 13 bookings across every payment status");
 }
 
 seed()
