@@ -1,0 +1,19 @@
+name: Wake Render backend
+on:
+  schedule:
+    - cron: "20 2-18 * * *"   # times are UTC; this is 7:50 AM to 11:50 PM IST, hourly
+  workflow_dispatch:          # adds a manual "Run workflow" button
+jobs:
+  wake:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Ping backend
+        run: |
+          for i in 1 2 3 4 5; do
+            code=$(curl -s -o /dev/null -w "%{http_code}" --max-time 90 https://nearaiims.onrender.com/)
+            echo "Try $i: HTTP $code"
+            [ "$code" = "200" ] && exit 0
+            sleep 10
+          done
+          exit 1
