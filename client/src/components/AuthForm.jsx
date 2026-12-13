@@ -1,6 +1,10 @@
 import { useState } from "react";
+import { Link } from "react-router-dom";
+import { Eye, EyeOff } from "lucide-react";
 import api from "../api/axios";
 import { useAuth } from "../context/AuthContext";
+import Field from "./Field";
+import heroImage from "../assets/hero.webp";
 
 // Shared login/signup form. Used standalone on /login and /register,
 // and inline when a logged-out user tries to book a property.
@@ -9,6 +13,7 @@ function AuthForm({ mode, onSuccess, onSwitchMode, compact = false }) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [phone, setPhone] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
@@ -42,53 +47,81 @@ function AuthForm({ mode, onSuccess, onSwitchMode, compact = false }) {
   const form = (
     <form
       onSubmit={handleSubmit}
-      className={
-        compact
-          ? "flex flex-col gap-3"
-          : "mt-8 border border-line rounded-lg p-6 flex flex-col gap-3"
-      }
+      className={compact ? "flex flex-col gap-4" : "mt-8 flex flex-col gap-4"}
     >
       {mode === "register" && (
-        <input
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-          placeholder="Name"
-          required
-          className="w-full border border-line rounded-md px-3 py-2 text-sm"
-        />
-      )}
-      <input
-        type="email"
-        value={email}
-        onChange={(e) => setEmail(e.target.value)}
-        placeholder="Email"
-        required
-        className="w-full border border-line rounded-md px-3 py-2 text-sm"
-      />
-      <input
-        type="password"
-        value={password}
-        onChange={(e) => setPassword(e.target.value)}
-        placeholder="Password"
-        required
-        className="w-full border border-line rounded-md px-3 py-2 text-sm"
-      />
-      {mode === "register" && (
-        <input
-          value={phone}
-          onChange={(e) => setPhone(e.target.value)}
-          placeholder="Phone"
-          required
-          className="w-full border border-line rounded-md px-3 py-2 text-sm"
-        />
+        <Field label="Full name">
+          <input
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            autoComplete="name"
+            required
+            className="field"
+          />
+        </Field>
       )}
 
-      {error && <p className="text-danger text-sm">{error}</p>}
+      <Field label="Email">
+        <input
+          type="email"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          autoComplete="email"
+          required
+          className="field"
+        />
+      </Field>
+
+      <Field label="Password">
+        <div className="relative">
+          <input
+            type={showPassword ? "text" : "password"}
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            autoComplete={
+              mode === "register" ? "new-password" : "current-password"
+            }
+            required
+            className="field pr-12"
+          />
+          <button
+            type="button"
+            onClick={() => setShowPassword(!showPassword)}
+            aria-label={showPassword ? "Hide password" : "Show password"}
+            className="absolute inset-y-0 right-0 grid w-12 place-items-center text-muted transition-colors hover:text-ink"
+          >
+            {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+          </button>
+        </div>
+      </Field>
+
+      {mode === "register" && (
+        <Field label="Phone number">
+          <input
+            type="tel"
+            inputMode="tel"
+            value={phone}
+            onChange={(e) => setPhone(e.target.value)}
+            autoComplete="tel"
+            required
+            className="field"
+          />
+        </Field>
+      )}
+
+      {error && (
+        <p
+          role="alert"
+          className="rounded-xl bg-danger-soft p-3 text-sm text-danger"
+        >
+          {error}
+        </p>
+      )}
 
       <button
         type="submit"
         disabled={submitting}
-        className="w-full px-5 py-2 rounded-md bg-brand text-white text-sm font-medium hover:bg-brand-dark disabled:opacity-60"
+        className="btn btn-primary mt-1 min-h-12 w-full text-base"
       >
         {submitting
           ? "Please wait..."
@@ -101,7 +134,7 @@ function AuthForm({ mode, onSuccess, onSwitchMode, compact = false }) {
         <button
           type="button"
           onClick={onSwitchMode}
-          className="text-sm text-brand underline text-center"
+          className="text-center text-sm font-semibold text-brand hover:underline"
         >
           {mode === "register"
             ? "Already have an account? Log in"
@@ -114,11 +147,40 @@ function AuthForm({ mode, onSuccess, onSwitchMode, compact = false }) {
   if (compact) return form;
 
   return (
-    <div className="max-w-sm mx-auto px-6 py-16">
-      <h1 className="text-2xl font-semibold text-ink text-center">
-        {mode === "register" ? "Register" : "Login"}
-      </h1>
-      {form}
+    <div className="container-page py-10 md:py-16">
+      <div className="grid grid-cols-1 items-center gap-12 md:grid-cols-2 lg:gap-20">
+        <div className="mx-auto w-full max-w-md">
+          <h1 className="text-4xl">
+            {mode === "register" ? "Create your account" : "Welcome back"}
+          </h1>
+          <p className="mt-3 text-muted">
+            {mode === "register"
+              ? "Book a stay near AIIMS, or list your own place."
+              : "Log in to book a stay or manage your listings."}
+          </p>
+
+          {form}
+
+          <p className="mt-6 text-sm text-muted">
+            {mode === "register"
+              ? "Already have an account?"
+              : "New to NearAIIMS?"}{" "}
+            <Link
+              to={mode === "register" ? "/login" : "/register"}
+              className="font-semibold text-brand hover:underline"
+            >
+              {mode === "register" ? "Log in" : "Create an account"}
+            </Link>
+          </p>
+        </div>
+
+        <div className="hidden rounded-[2rem] bg-mist p-10 md:block">
+          <img src={heroImage} alt="" className="w-full" />
+          <p className="mt-6 max-w-xs font-display text-2xl leading-snug font-semibold">
+            A comfortable place to stay, close to the hospital.
+          </p>
+        </div>
+      </div>
     </div>
   );
 }
