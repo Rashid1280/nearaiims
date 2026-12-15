@@ -1,8 +1,20 @@
 import { useState, useEffect } from "react";
 import api from "../api/axios";
-import { Link } from "react-router-dom";
-import { ImageOff } from "lucide-react";
+import { Link, useSearchParams } from "react-router-dom";
+import {
+  BedDouble,
+  CalendarX,
+  CheckCircle2,
+  Inbox,
+  ImageOff,
+  Pencil,
+  Phone,
+  Plus,
+  Trash2,
+} from "lucide-react";
 import { useAuth } from "../context/AuthContext";
+import { formatINR } from "../utils/format";
+
 const STATUS_LABELS = {
   payment_pending: "Payment pending",
   payment_failed: "Payment failed",
@@ -11,26 +23,51 @@ const STATUS_LABELS = {
   refunded: "Refunded",
 };
 
+const TABS = [
+  { id: "listings", label: "My listings" },
+  { id: "received", label: "Bookings received" },
+  { id: "bookings", label: "My bookings" },
+];
+
 function BookingThumbnail({ property }) {
   if (property?.images?.length > 0) {
     return (
       <img
         src={property.images[0]}
         alt={property.propertyType}
-        className="w-20 h-20 object-cover rounded-md flex-shrink-0"
+        className="h-20 w-20 shrink-0 rounded-xl object-cover sm:h-24 sm:w-24"
       />
     );
   }
   return (
-    <div className="w-20 h-20 rounded-md bg-surface flex items-center justify-center text-muted flex-shrink-0">
+    <div className="grid h-20 w-20 shrink-0 place-items-center rounded-xl bg-surface text-muted sm:h-24 sm:w-24">
       <ImageOff size={20} />
+    </div>
+  );
+}
+
+// a placeholder for tabs that have nothing in them yet
+function EmptyState({ icon: Icon, title, children }) {
+  return (
+    <div className="mt-8 flex flex-col items-center rounded-3xl bg-surface px-6 py-14 text-center">
+      <span className="grid h-14 w-14 place-items-center rounded-full bg-white text-brand">
+        <Icon size={26} aria-hidden="true" />
+      </span>
+      <h2 className="mt-5 text-2xl">{title}</h2>
+      <div className="mt-2 max-w-sm text-muted">{children}</div>
     </div>
   );
 }
 
 function OwnerDashboard() {
   const { user } = useAuth();
-  const [activeTab, setActiveTab] = useState("received");
+
+  // /dashboard?tab=bookings opens the "My bookings" tab directly
+  const [searchParams] = useSearchParams();
+  const tabFromUrl = searchParams.get("tab");
+  const [activeTab, setActiveTab] = useState(
+    TABS.some((tab) => tab.id === tabFromUrl) ? tabFromUrl : "received",
+  );
 
   // ---- Bookings Received ----
   const [bookings, setBookings] = useState([]);
@@ -140,158 +177,164 @@ function OwnerDashboard() {
   }
 
   function statusBadgeStyle(status) {
-    if (status === "confirmed") return "bg-accent/10 text-accent";
+    if (status === "confirmed") return "bg-accent-soft text-accent-dark";
     if (["payment_failed", "cancelled"].includes(status)) {
-      return "bg-danger/10 text-danger";
+      return "bg-danger-soft text-danger";
     }
-    return "bg-line text-muted";
+    return "bg-surface text-muted";
   }
 
-  // guards against bad/missing
+  // "2026-12-12T00:00:00Z" -> "12 Dec 2026". Built from the date parts so the
+  // day never shifts with the viewer's timezone. Guards against bad/missing.
   function formatDate(dateString) {
     if (!dateString) return "N/A";
-    return dateString.slice(0, 10);
+    const [year, month, day] = dateString.slice(0, 10).split("-").map(Number);
+    return new Date(year, month - 1, day).toLocaleDateString("en-IN", {
+      day: "numeric",
+      month: "short",
+      year: "numeric",
+    });
   }
 
-  //isActive compares the passed-in tab argument against the component's activeTab state — if they match, it gets underline and colored text, signaling "you're here"
+  //isActive compares the passed-in tab argument against the component's activeTab state — if they match, it gets the white "selected" pill
   function tabClassName(tab) {
     const isActive = activeTab === tab;
-    return `px-4 py-2 text-sm font-medium border-b-2 -mb-px transition-colors flex items-center gap-2 ${
-      isActive
-        ? "border-brand text-brand"
-        : "border-transparent text-muted hover:text-ink"
+    return `flex-1 rounded-xl px-3 py-2 text-center text-sm leading-tight font-semibold transition-colors sm:flex-none sm:px-5 ${
+      isActive ? "bg-white text-ink shadow-sm" : "text-muted hover:text-ink"
     }`;
   }
 
-  // derived, not stored in state - recalculates whenever `bookings` changes
   const confirmedCount = bookings.filter(
     (booking) => booking.status === "confirmed",
   ).length;
 
-  return (
-    <div className="max-w-4xl mx-auto px-6 py-8">
-      {/* ---- welcome header + quick stats ---- */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-semibold text-ink">
-            Welcome back, {user?.name}
-          </h1>
-          <p className="text-sm text-muted mt-1">{user?.email}</p>
-        </div>
+  const stats = [
+    { label: "Listings", value: listings.length },
+    { label: "Confirmed bookings", value: confirmedCount },
+    { label: "My bookings", value: myBookings.length },
+  ];
 
-        <div className="flex gap-6">
-          <div className="text-center">
-            <p className="text-xl font-semibold text-ink">{listings.length}</p>
-            <p className="text-xs text-muted">Listings</p>
-          </div>
-          <div className="text-center">
-            <p className="text-xl font-semibold text-ink">{confirmedCount}</p>
-            <p className="text-xs text-muted">Confirmed bookings</p>
-          </div>
-          <div className="text-center">
-            <p className="text-xl font-semibold text-ink">
-              {myBookings.length}
-            </p>
-            <p className="text-xs text-muted">My bookings</p>
-          </div>
+  return (
+    <div className="container-page py-10 md:py-14">
+      {/* ---- welcome header ---- */}
+      <div className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <h1 className="text-4xl">
+            Welcome back, {user?.name?.split(" ")[0]}
+          </h1>
+          <p className="mt-2 text-muted">{user?.email}</p>
         </div>
+        <Link
+          to="/add-property"
+          className="btn btn-primary self-start sm:self-auto"
+        >
+          <Plus size={18} aria-hidden="true" />
+          Add a property
+        </Link>
       </div>
 
-      <div className="flex gap-2 border-b border-line mt-6">
-        <button
-          onClick={() => setActiveTab("listings")}
-          className={tabClassName("listings")}
-        >
-          My Listings
-        </button>
-        <button
-          onClick={() => setActiveTab("received")}
-          className={tabClassName("received")}
-        >
-          Bookings Received
-        </button>
-        <button
-          onClick={() => setActiveTab("bookings")}
-          className={tabClassName("bookings")}
-        >
-          My Bookings
-        </button>
+      {/* ---- quick stats ---- */}
+      <dl className="mt-10 grid grid-cols-3 divide-x divide-line rounded-2xl border border-line">
+        {stats.map((stat) => (
+          <div key={stat.label} className="px-4 py-5 sm:px-6">
+            <dt className="text-sm text-muted">{stat.label}</dt>
+            <dd className="mt-1 font-display text-3xl font-semibold tabular-nums">
+              {stat.value}
+            </dd>
+          </div>
+        ))}
+      </dl>
+
+      <div className="mt-8 flex gap-1 rounded-2xl bg-surface p-1 sm:inline-flex">
+        {TABS.map((tab) => (
+          <button
+            key={tab.id}
+            onClick={() => setActiveTab(tab.id)}
+            aria-pressed={activeTab === tab.id}
+            className={tabClassName(tab.id)}
+          >
+            {tab.label}
+          </button>
+        ))}
       </div>
 
       {/* ---------------- My Listings ---------------- */}
       {activeTab === "listings" && (
-        <section className="mt-6">
-          <div className="flex justify-end">
-            <Link
-              to="/add-property"
-              className="px-4 py-2 rounded-md bg-brand text-white text-sm font-medium hover:bg-brand-dark"
-            >
-              + Add a property
-            </Link>
-          </div>
-
+        <section>
           {listingsError && (
-            <p className="text-danger text-sm mt-2">{listingsError}</p>
+            <p
+              role="alert"
+              className="mt-6 rounded-xl bg-danger-soft p-3 text-sm text-danger"
+            >
+              {listingsError}
+            </p>
           )}
 
           {listingsLoading ? (
-            <p className="text-muted mt-4">Loading your listings...</p>
-          ) : listings.length === 0 ? (
-            <p className="text-muted mt-4">
-              You haven't listed any properties yet.{" "}
-              <Link to="/add-property" className="text-brand underline">
-                List one now
-              </Link>
+            <p className="mt-8 text-muted" role="status">
+              Loading your listings...
             </p>
+          ) : listings.length === 0 ? (
+            <EmptyState icon={BedDouble} title="No listings yet">
+              <p>List a room or home and families near AIIMS can book it.</p>
+              <Link to="/add-property" className="btn btn-primary mt-6">
+                List your place
+              </Link>
+            </EmptyState>
           ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 mt-4">
+            <div className="mt-8 grid grid-cols-1 gap-x-6 gap-y-8 sm:grid-cols-2 lg:grid-cols-3">
               {listings.map((property) => {
                 return (
-                  <div
+                  <article
                     key={property._id}
-                    className="border border-line rounded-lg overflow-hidden flex flex-col"
+                    className="flex flex-col overflow-hidden rounded-2xl border border-line bg-white"
                   >
-                    <div className="relative">
+                    <div className="relative aspect-[16/10] bg-surface">
                       {property.images && property.images.length > 0 ? (
                         <img
                           src={property.images[0]}
                           alt={property.propertyType}
-                          className="w-full h-40 object-cover"
+                          loading="lazy"
+                          className="h-full w-full object-cover"
                         />
                       ) : (
-                        <div className="w-full h-40 flex items-center justify-center bg-surface text-muted">
+                        <div className="grid h-full w-full place-items-center text-muted">
                           <ImageOff size={28} />
                         </div>
                       )}
+                      <span
+                        className={`chip absolute top-3 left-3 ${
+                          property.isAvailable
+                            ? "bg-accent-soft text-accent-dark"
+                            : "bg-white text-muted"
+                        }`}
+                      >
+                        {property.isAvailable ? "Available" : "Unavailable"}
+                      </span>
                     </div>
 
-                    <div className="p-4 flex flex-col flex-1">
-                      <div className="flex items-start justify-between gap-2">
-                        <h3 className="font-semibold text-ink">
-                          {property.propertyType} in {property.location}
-                        </h3>
-                        <span
-                          className={`text-xs font-medium px-2.5 py-1 rounded-full whitespace-nowrap ${
-                            property.isAvailable
-                              ? "bg-accent/10 text-accent"
-                              : "bg-line text-muted"
-                          }`}
+                    <div className="flex flex-1 flex-col p-4">
+                      <h3 className="text-lg">
+                        <Link
+                          to={`/properties/${property._id}`}
+                          className="hover:text-brand"
                         >
-                          {property.isAvailable ? "Available" : "Unavailable"}
-                        </span>
-                      </div>
-                      <p className="text-sm text-muted mt-1">
-                        ₹{property.pricePerNight} / night
+                          {property.propertyType} in {property.location}
+                        </Link>
+                      </h3>
+                      <p className="mt-1 text-sm text-ink">
+                        {formatINR(property.pricePerNight)} per night
                       </p>
-                      <p className="text-xs text-muted mt-1">
+                      <p className="text-[0.8125rem] text-muted">
                         {property.daysAgoLabel}
                       </p>
 
-                      <div className="flex flex-wrap gap-2 mt-auto pt-4 border-t border-line mt-3">
+                      <div className="mt-4 flex flex-wrap gap-2 border-t border-line pt-4">
                         <Link
                           to={`/edit-property/${property._id}`}
-                          className="px-3 py-1.5 rounded-md border border-line text-ink text-xs font-medium hover:bg-surface"
+                          className="btn btn-outline btn-sm"
                         >
+                          <Pencil size={14} aria-hidden="true" />
                           Edit
                         </Link>
                         <button
@@ -301,7 +344,7 @@ function OwnerDashboard() {
                               property.isAvailable,
                             )
                           }
-                          className="px-3 py-1.5 rounded-md border border-line text-ink text-xs font-medium hover:bg-surface"
+                          className="btn btn-outline btn-sm"
                         >
                           {property.isAvailable
                             ? "Mark unavailable"
@@ -309,13 +352,14 @@ function OwnerDashboard() {
                         </button>
                         <button
                           onClick={() => handleDelete(property._id)}
-                          className="px-3 py-1.5 rounded-md border border-danger text-danger text-xs font-medium hover:bg-danger/10"
+                          className="btn btn-danger btn-sm"
                         >
+                          <Trash2 size={14} aria-hidden="true" />
                           Delete
                         </button>
                       </div>
                     </div>
-                  </div>
+                  </article>
                 );
               })}
             </div>
@@ -325,86 +369,103 @@ function OwnerDashboard() {
 
       {/* ---------------- Bookings Received ---------------- */}
       {activeTab === "received" && (
-        <section className="mt-6">
+        <section>
           {loading ? (
-            <p className="text-muted mt-4">Loading bookings...</p>
+            <p className="mt-8 text-muted" role="status">
+              Loading bookings...
+            </p>
           ) : bookings.length === 0 ? (
-            <p className="text-muted mt-4">No paid bookings yet.</p>
+            <EmptyState icon={Inbox} title="No paid bookings yet">
+              <p>When a guest pays for one of your places, it shows up here.</p>
+            </EmptyState>
           ) : (
-            <div className="flex flex-col gap-4 mt-4">
+            <ul className="mt-8 flex flex-col gap-4">
               {bookings.map((booking) => (
-                <div
+                <li
                   key={booking._id}
-                  className="border border-line rounded-lg p-5 flex gap-4"
+                  className="flex gap-4 rounded-2xl border border-line p-4 sm:p-5"
                 >
                   <BookingThumbnail property={booking.property} />
 
-                  <div className="flex-1">
+                  <div className="min-w-0 flex-1">
                     {booking.property ? (
-                      <>
-                        <div className="flex items-start justify-between gap-4">
-                          <div>
-                            <h3 className="font-semibold text-ink">
-                              {booking.property.propertyType} in{" "}
-                              {booking.property.location}
-                            </h3>
-                            <p className="text-sm text-muted mt-1">
-                              Booked by: {booking.renter.name} (
-                              {booking.renter.phone})
-                            </p>
-                            <p className="text-sm text-ink mt-1">
-                              {formatDate(booking.startDate)} to{" "}
-                              {formatDate(booking.endDate)}
-                            </p>
-                          </div>
-                          <span
-                            className={`text-xs font-medium px-2.5 py-1 rounded-full whitespace-nowrap ${statusBadgeStyle(booking.status)}`}
-                          >
-                            {STATUS_LABELS[booking.status] || booking.status}
-                          </span>
+                      <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
+                        <div>
+                          <h3 className="text-lg">
+                            {booking.property.propertyType} in{" "}
+                            {booking.property.location}
+                          </h3>
+                          <p className="mt-1 text-sm text-muted">
+                            Booked by {booking.renter.name}
+                            {booking.renter.phone && (
+                              <>
+                                {" "}
+                                <a
+                                  href={`tel:${booking.renter.phone}`}
+                                  className="font-medium text-brand hover:underline"
+                                >
+                                  {booking.renter.phone}
+                                </a>
+                              </>
+                            )}
+                          </p>
+                          <p className="mt-1 text-sm text-ink">
+                            {formatDate(booking.startDate)} to{" "}
+                            {formatDate(booking.endDate)}
+                          </p>
                         </div>
-                      </>
+                        <span
+                          className={`chip ${statusBadgeStyle(booking.status)}`}
+                        >
+                          {STATUS_LABELS[booking.status] || booking.status}
+                        </span>
+                      </div>
                     ) : (
                       <p className="text-sm text-muted">
-                        Booked by: {booking.renter.name} — this listing has
-                        since been deleted.
+                        Booked by {booking.renter.name}. This listing has since
+                        been deleted.
                       </p>
                     )}
                   </div>
-                </div>
+                </li>
               ))}
-            </div>
+            </ul>
           )}
         </section>
       )}
 
       {/* ---------------- My Bookings (as a renter) ---------------- */}
       {activeTab === "bookings" && (
-        <section className="mt-6">
+        <section>
           {myBookingsLoading ? (
-            <p className="text-muted mt-4">Loading your bookings...</p>
-          ) : myBookings.length === 0 ? (
-            <p className="text-muted mt-4">
-              You haven't booked any stays yet.{" "}
-              <Link to="/properties" className="text-brand underline">
-                Browse properties
-              </Link>
+            <p className="mt-8 text-muted" role="status">
+              Loading your bookings...
             </p>
+          ) : myBookings.length === 0 ? (
+            <EmptyState icon={CalendarX} title="No stays booked yet">
+              <p>
+                Your reservations will show up here, with the owner&apos;s
+                number once you&apos;ve paid.
+              </p>
+              <Link to="/properties" className="btn btn-primary mt-6">
+                Browse stays
+              </Link>
+            </EmptyState>
           ) : (
-            <div className="flex flex-col gap-4 mt-4">
+            <ul className="mt-8 flex flex-col gap-4">
               {myBookings.map((booking) => (
-                <div
+                <li
                   key={booking._id}
-                  className="border border-line rounded-lg p-5 flex gap-4"
+                  className="flex gap-4 rounded-2xl border border-line p-4 sm:p-5"
                 >
                   <BookingThumbnail property={booking.property} />
 
-                  <div className="flex-1">
+                  <div className="min-w-0 flex-1">
                     {booking.property ? (
                       <>
-                        <div className="flex items-start justify-between gap-4">
+                        <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
                           <div>
-                            <h3 className="font-semibold text-ink">
+                            <h3 className="text-lg">
                               <Link
                                 to={`/properties/${booking.property._id}`}
                                 className="hover:text-brand"
@@ -413,40 +474,44 @@ function OwnerDashboard() {
                                 {booking.property.location}
                               </Link>
                             </h3>
-                            <p className="text-sm text-ink mt-1">
+                            <p className="mt-1 text-sm text-ink">
                               {formatDate(booking.startDate)} to{" "}
                               {formatDate(booking.endDate)}
                             </p>
                             {booking.amount && (
-                              <p className="text-sm text-muted mt-1">
-                                ₹{booking.amount} total ({booking.nights}{" "}
-                                nights)
+                              <p className="mt-1 text-sm text-muted">
+                                {formatINR(booking.amount)} total (
+                                {booking.nights} nights)
                               </p>
                             )}
                           </div>
                           <span
-                            className={`text-xs font-medium px-2.5 py-1 rounded-full whitespace-nowrap ${statusBadgeStyle(booking.status)}`}
+                            className={`chip ${statusBadgeStyle(booking.status)}`}
                           >
                             {STATUS_LABELS[booking.status] || booking.status}
                           </span>
                         </div>
 
                         {booking.status === "confirmed" && (
-                          <p className="text-sm text-accent mt-3">
-                            Booking confirmed! Contact the owner at{" "}
+                          <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-accent-soft p-3.5">
+                            <p className="flex items-center gap-2 text-sm font-semibold text-accent-dark">
+                              <CheckCircle2 size={18} aria-hidden="true" />
+                              Booking confirmed. Contact the owner:
+                            </p>
                             <a
                               href={`tel:${booking.property.ownerContactNumber}`}
-                              className="font-medium underline"
+                              className="btn btn-accent btn-sm"
                             >
+                              <Phone size={15} aria-hidden="true" />
                               {booking.property.ownerContactNumber}
                             </a>
-                          </p>
+                          </div>
                         )}
 
                         {["payment_pending", "payment_failed"].includes(
                           booking.status,
                         ) && (
-                          <p className="text-sm text-muted mt-3">
+                          <p className="mt-3 text-sm text-muted">
                             Payment not completed. These dates are not booked
                             yet.
                           </p>
@@ -458,9 +523,9 @@ function OwnerDashboard() {
                       </p>
                     )}
                   </div>
-                </div>
+                </li>
               ))}
-            </div>
+            </ul>
           )}
         </section>
       )}
