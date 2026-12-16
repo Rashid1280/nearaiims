@@ -1,7 +1,23 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import api from "../api/axios";
-import { PROPERTY_TYPES, AMENITIES } from "../constants";
+import { PROPERTY_TYPES } from "../constants";
+import Field from "../components/Field";
+import AmenityPicker from "../components/AmenityPicker";
+import PhotoPicker from "../components/PhotoPicker";
+
+const MAX_PHOTOS = 6;
+const MAX_BYTES = 5 * 1024 * 1024; // 5 MB; file.size is measured in bytes
+const ALLOWED_TYPES = ["image/jpeg", "image/png", "image/webp"];
+
+function photoError(files) {
+  if (files.length > MAX_PHOTOS) return `Maximum ${MAX_PHOTOS} photos.`;
+  if (files.some((f) => !ALLOWED_TYPES.includes(f.type)))
+    return "Photos must be JPG, PNG or WEBP.";
+  if (files.some((f) => f.size > MAX_BYTES))
+    return "Each photo must be under 5 MB.";
+  return "";
+}
 
 function AddProperty() {
   const navigate = useNavigate();
@@ -37,6 +53,12 @@ function AddProperty() {
       return;
     }
 
+    const photoProblem = photoError(images);
+    if (photoProblem) {
+      setError(photoProblem);
+      return;
+    }
+
     // FormData, not a plain object - required whenever a request includes real files
     const formData = new FormData();
     formData.append("propertyType", propertyType);
@@ -69,139 +91,141 @@ function AddProperty() {
   }
 
   return (
-    <div className="max-w-xl mx-auto px-6 py-10">
-      <h1 className="text-2xl font-semibold text-ink">List a property</h1>
+    <div className="container-page">
+      <div className="mx-auto max-w-2xl py-10 md:py-14">
+        <h1 className="text-4xl">List your place</h1>
+        <p className="mt-3 text-muted">
+          Clear photos and an honest description help families choose.
+        </p>
 
-      <form
-        onSubmit={handleSubmit}
-        className="mt-6 border border-line rounded-lg p-6 flex flex-col gap-4"
-      >
-        <label className="block">
-          <span className="text-sm text-muted">Property type</span>
-          <select
-            value={propertyType}
-            onChange={(e) => setPropertyType(e.target.value)}
-            required
-            className="w-full border border-line rounded-md px-3 py-2 text-sm mt-1"
-          >
-            <option value="">Select type</option>
-            {PROPERTY_TYPES.map((type) => (
-              <option key={type} value={type}>
-                {type}
-              </option>
-            ))}
-          </select>
-        </label>
+        <form onSubmit={handleSubmit} className="mt-10 flex flex-col gap-10">
+          <section className="flex flex-col gap-5">
+            <h2 className="text-xl">About the place</h2>
+            <Field label="Property type">
+              <select
+                value={propertyType}
+                onChange={(e) => setPropertyType(e.target.value)}
+                required
+                className="field"
+              >
+                <option value="">Select type</option>
+                {PROPERTY_TYPES.map((type) => (
+                  <option key={type} value={type}>
+                    {type}
+                  </option>
+                ))}
+              </select>
+            </Field>
+            <Field label="Description">
+              <textarea
+                value={description}
+                onChange={(e) => setDescription(e.target.value)}
+                required
+                rows="4"
+                className="field"
+              />
+            </Field>
+          </section>
 
-        <label className="block">
-          <span className="text-sm text-muted">Description</span>
-          <textarea
-            value={description}
-            onChange={(e) => setDescription(e.target.value)}
-            required
-            rows="3"
-            className="w-full border border-line rounded-md px-3 py-2 text-sm mt-1"
-          />
-        </label>
+          <section className="flex flex-col gap-5 border-t border-line pt-10">
+            <h2 className="text-xl">Where it is</h2>
+            <Field label="Location">
+              <input
+                value={location}
+                onChange={(e) => setLocation(e.target.value)}
+                required
+                placeholder="e.g. Tatibandh, Raipur"
+                className="field"
+              />
+            </Field>
+            <Field label="Full address">
+              <input
+                value={address}
+                onChange={(e) => setAddress(e.target.value)}
+                required
+                className="field"
+              />
+            </Field>
+            <Field
+              label="Distance from AIIMS (km)"
+              hint="Optional, but it helps families compare stays."
+            >
+              <input
+                type="number"
+                inputMode="decimal"
+                value={distanceFromAiimsKm}
+                onChange={(e) => setDistanceFromAiimsKm(e.target.value)}
+                step="0.1"
+                min="0"
+                className="field"
+              />
+            </Field>
+          </section>
 
-        <label className="block">
-          <span className="text-sm text-muted">Location</span>
-          <input
-            value={location}
-            onChange={(e) => setLocation(e.target.value)}
-            required
-            placeholder="e.g. Tatibandh, Raipur"
-            className="w-full border border-line rounded-md px-3 py-2 text-sm mt-1"
-          />
-        </label>
-
-        <label className="block">
-          <span className="text-sm text-muted">Full address</span>
-          <input
-            value={address}
-            onChange={(e) => setAddress(e.target.value)}
-            required
-            className="w-full border border-line rounded-md px-3 py-2 text-sm mt-1"
-          />
-        </label>
-
-        <label className="block">
-          <span className="text-sm text-muted">
-            Distance from AIIMS (km) — optional
-          </span>
-          <input
-            type="number"
-            value={distanceFromAiimsKm}
-            onChange={(e) => setDistanceFromAiimsKm(e.target.value)}
-            step="0.1"
-            min="0"
-            className="w-full border border-line rounded-md px-3 py-2 text-sm mt-1"
-          />
-        </label>
-
-        <label className="block">
-          <span className="text-sm text-muted">Price per night (₹)</span>
-          <input
-            type="number"
-            value={pricePerNight}
-            onChange={(e) => setPricePerNight(e.target.value)}
-            required
-            min="0"
-            className="w-full border border-line rounded-md px-3 py-2 text-sm mt-1"
-          />
-        </label>
-
-        <div>
-          <span className="text-sm text-muted">Amenities</span>
-          <div className="flex flex-wrap gap-4 mt-2">
-            {Object.entries(AMENITIES).map(([value, { label }]) => (
-              <label
-                key={value}
-                className="flex items-center gap-2 text-sm text-ink"
+          <section className="flex flex-col gap-5 border-t border-line pt-10">
+            <h2 className="text-xl">Price and contact</h2>
+            <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+              <Field label="Price per night (₹)">
+                <input
+                  type="number"
+                  inputMode="numeric"
+                  value={pricePerNight}
+                  onChange={(e) => setPricePerNight(e.target.value)}
+                  required
+                  min="0"
+                  className="field"
+                />
+              </Field>
+              <Field
+                label="Owner contact number"
+                hint="Guests see this only after they pay."
               >
                 <input
-                  type="checkbox"
-                  checked={amenities.includes(value)}
-                  onChange={() => toggleAmenity(value)}
+                  type="tel"
+                  inputMode="tel"
+                  value={ownerContactNumber}
+                  onChange={(e) => setOwnerContactNumber(e.target.value)}
+                  required
+                  className="field"
                 />
-                {label}
-              </label>
-            ))}
-          </div>
-        </div>
+              </Field>
+            </div>
+          </section>
 
-        <label className="block">
-          <span className="text-sm text-muted">Owner contact number</span>
-          <input
-            value={ownerContactNumber}
-            onChange={(e) => setOwnerContactNumber(e.target.value)}
-            required
-            className="w-full border border-line rounded-md px-3 py-2 text-sm mt-1"
-          />
-        </label>
+          <section className="flex flex-col gap-5 border-t border-line pt-10">
+            <h2 className="text-xl">What&apos;s included</h2>
+            <AmenityPicker selected={amenities} onToggle={toggleAmenity} />
+          </section>
 
-        <label className="block">
-          <span className="text-sm text-muted">Photos (up to 6)</span>
-          <input
-            type="file"
-            accept="image/*"
-            multiple
-            onChange={(e) => setImages(Array.from(e.target.files))}
-            required
-            className="w-full text-sm mt-1"
-          />
-        </label>
+          <section className="flex flex-col gap-5 border-t border-line pt-10">
+            <h2 className="text-xl">Photos</h2>
+            <PhotoPicker
+              label="Up to 6 photos. The first one is the cover."
+              hint="JPG, PNG or WEBP, up to 5 MB each"
+              files={images}
+              onChange={(e) => setImages(Array.from(e.target.files))}
+              required
+            />
+          </section>
 
-        {error && <p className="text-danger text-sm">{error}</p>}
+          {error && (
+            <p
+              role="alert"
+              className="rounded-xl bg-danger-soft p-3 text-sm text-danger"
+            >
+              {error}
+            </p>
+          )}
 
-        <button
-          type="submit"
-          disabled={submitting}
-          className="w-full px-5 py-2 rounded-md bg-brand text-white text-sm font-medium hover:bg-brand-dark disabled:opacity-50"
-        >
-          {submitting ? "Creating listing..." : "Create listing"}
-        </button>
-      </form>
+          <button
+            type="submit"
+            disabled={submitting}
+            className="btn btn-primary min-h-12 w-full text-base"
+          >
+            {submitting ? "Creating listing..." : "Create listing"}
+          </button>
+        </form>
+      </div>
     </div>
   );
 }
