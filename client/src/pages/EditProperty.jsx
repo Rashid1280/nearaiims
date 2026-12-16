@@ -1,8 +1,11 @@
 import { useState, useEffect } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import api from "../api/axios";
 import { useAuth } from "../context/AuthContext.jsx";
-import { PROPERTY_TYPES, AMENITIES } from "../constants";
+import { PROPERTY_TYPES } from "../constants";
+import Field from "../components/Field";
+import AmenityPicker from "../components/AmenityPicker";
+import PhotoPicker from "../components/PhotoPicker";
 
 function EditProperty() {
   const { id } = useParams();
@@ -17,10 +20,9 @@ function EditProperty() {
   const [pricePerNight, setPricePerNight] = useState("");
   const [amenities, setAmenities] = useState([]);
   const [ownerContactNumber, setOwnerContactNumber] = useState("");
-  const [images, setImages] = useState([]); // newly selected replacement files, if any
-  const [existingImages, setExistingImages] = useState([]); // paths already on the server
+  const [images, setImages] = useState([]);
+  const [existingImages, setExistingImages] = useState([]);
   const [ownerId, setOwnerId] = useState(null);
-
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
   const [error, setError] = useState("");
@@ -96,172 +98,190 @@ function EditProperty() {
   }
 
   if (loading) {
-    return <p className="text-center text-muted mt-12">Loading listing...</p>;
-  }
-
-  if (loadError) {
-    return <p className="text-center text-danger mt-12">{loadError}</p>;
-  }
-
-  if (user && ownerId && user.id !== ownerId) {
     return (
-      <p className="text-center text-danger mt-12">
-        You don't have permission to edit this listing.
+      <p className="py-24 text-center text-muted" role="status">
+        Loading listing...
       </p>
     );
   }
 
+  if (loadError) {
+    return (
+      <div className="container-page py-24 text-center">
+        <p className="font-medium text-danger">{loadError}</p>
+        <Link to="/dashboard" className="btn btn-outline mt-6">
+          Back to dashboard
+        </Link>
+      </div>
+    );
+  }
+
+  if (user && ownerId && user.id !== ownerId) {
+    return (
+      <div className="container-page py-24 text-center">
+        <p className="font-medium text-danger">
+          You don&apos;t have permission to edit this listing.
+        </p>
+        <Link to="/dashboard" className="btn btn-outline mt-6">
+          Back to dashboard
+        </Link>
+      </div>
+    );
+  }
+
   return (
-    <div className="max-w-xl mx-auto px-6 py-10">
-      <h1 className="text-2xl font-semibold text-ink">Edit property</h1>
+    <div className="container-page">
+      <div className="mx-auto max-w-2xl py-10 md:py-14">
+        <h1 className="text-4xl">Edit your place</h1>
+        <p className="mt-3 text-muted">
+          Changes show up on your listing as soon as you save.
+        </p>
 
-      <form
-        onSubmit={handleSubmit}
-        className="mt-6 border border-line rounded-lg p-6 flex flex-col gap-4"
-      >
-        <label className="block">
-          <span className="text-sm text-muted">Property type</span>
-          <select
-            value={propertyType}
-            onChange={(e) => setPropertyType(e.target.value)}
-            required
-            className="w-full border border-line rounded-md px-3 py-2 text-sm mt-1"
-          >
-            <option value="">Select type</option>
-            {PROPERTY_TYPES.map((type) => (
-              <option key={type} value={type}>
-                {type}
-              </option>
-            ))}
-          </select>
-        </label>
+        <form onSubmit={handleSubmit} className="mt-10 flex flex-col gap-10">
+          <section className="flex flex-col gap-5">
+            <h2 className="text-xl">About the place</h2>
+            <Field label="Property type">
+              <select
+                value={propertyType}
+                onChange={(e) => setPropertyType(e.target.value)}
+                required
+                className="field"
+              >
+                <option value="">Select type</option>
+                {PROPERTY_TYPES.map((type) => (
+                  <option key={type} value={type}>
+                    {type}
+                  </option>
+                ))}
+              </select>
+            </Field>
+            <Field label="Description">
+              <textarea
+                value={description}
+                onChange={(e) => setDescription(e.target.value)}
+                required
+                rows="4"
+                className="field"
+              />
+            </Field>
+          </section>
 
-        <label className="block">
-          <span className="text-sm text-muted">Description</span>
-          <textarea
-            value={description}
-            onChange={(e) => setDescription(e.target.value)}
-            required
-            rows="3"
-            className="w-full border border-line rounded-md px-3 py-2 text-sm mt-1"
-          />
-        </label>
+          <section className="flex flex-col gap-5 border-t border-line pt-10">
+            <h2 className="text-xl">Where it is</h2>
+            <Field label="Location">
+              <input
+                value={location}
+                onChange={(e) => setLocation(e.target.value)}
+                required
+                placeholder="e.g. Tatibandh, Raipur"
+                className="field"
+              />
+            </Field>
+            <Field label="Full address">
+              <input
+                value={address}
+                onChange={(e) => setAddress(e.target.value)}
+                required
+                className="field"
+              />
+            </Field>
+            <Field
+              label="Distance from AIIMS (km)"
+              hint="Optional, but it helps families compare stays."
+            >
+              <input
+                type="number"
+                inputMode="decimal"
+                value={distanceFromAiimsKm}
+                onChange={(e) => setDistanceFromAiimsKm(e.target.value)}
+                step="0.1"
+                min="0"
+                className="field"
+              />
+            </Field>
+          </section>
 
-        <label className="block">
-          <span className="text-sm text-muted">Location</span>
-          <input
-            value={location}
-            onChange={(e) => setLocation(e.target.value)}
-            required
-            placeholder="e.g. Tatibandh, Raipur"
-            className="w-full border border-line rounded-md px-3 py-2 text-sm mt-1"
-          />
-        </label>
-
-        <label className="block">
-          <span className="text-sm text-muted">Full address</span>
-          <input
-            value={address}
-            onChange={(e) => setAddress(e.target.value)}
-            required
-            className="w-full border border-line rounded-md px-3 py-2 text-sm mt-1"
-          />
-        </label>
-
-        <label className="block">
-          <span className="text-sm text-muted">
-            Distance from AIIMS (km) — optional
-          </span>
-          <input
-            type="number"
-            value={distanceFromAiimsKm}
-            onChange={(e) => setDistanceFromAiimsKm(e.target.value)}
-            step="0.1"
-            min="0"
-            className="w-full border border-line rounded-md px-3 py-2 text-sm mt-1"
-          />
-        </label>
-
-        <label className="block">
-          <span className="text-sm text-muted">Price per night (₹)</span>
-          <input
-            type="number"
-            value={pricePerNight}
-            onChange={(e) => setPricePerNight(e.target.value)}
-            required
-            min="0"
-            className="w-full border border-line rounded-md px-3 py-2 text-sm mt-1"
-          />
-        </label>
-
-        <div>
-          <span className="text-sm text-muted">Amenities</span>
-          <div className="flex flex-wrap gap-4 mt-2">
-            {Object.entries(AMENITIES).map(([value, { label }]) => (
-              <label
-                key={value}
-                className="flex items-center gap-2 text-sm text-ink"
+          <section className="flex flex-col gap-5 border-t border-line pt-10">
+            <h2 className="text-xl">Price and contact</h2>
+            <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+              <Field label="Price per night (₹)">
+                <input
+                  type="number"
+                  inputMode="numeric"
+                  value={pricePerNight}
+                  onChange={(e) => setPricePerNight(e.target.value)}
+                  required
+                  min="0"
+                  className="field"
+                />
+              </Field>
+              <Field
+                label="Owner contact number"
+                hint="Guests see this only after they pay."
               >
                 <input
-                  type="checkbox"
-                  checked={amenities.includes(value)}
-                  onChange={() => toggleAmenity(value)}
+                  type="tel"
+                  inputMode="tel"
+                  value={ownerContactNumber}
+                  onChange={(e) => setOwnerContactNumber(e.target.value)}
+                  required
+                  className="field"
                 />
-                {label}
-              </label>
-            ))}
-          </div>
-        </div>
-
-        <label className="block">
-          <span className="text-sm text-muted">Owner contact number</span>
-          <input
-            value={ownerContactNumber}
-            onChange={(e) => setOwnerContactNumber(e.target.value)}
-            required
-            className="w-full border border-line rounded-md px-3 py-2 text-sm mt-1"
-          />
-        </label>
-
-        {existingImages.length > 0 && (
-          <div>
-            <span className="text-sm text-muted">Current photos</span>
-            <div className="flex flex-wrap gap-2 mt-2">
-              {existingImages.map((path) => (
-                <img
-                  key={path}
-                  src={path}
-                  alt=""
-                  className="w-20 h-20 object-cover rounded-md border border-line"
-                />
-              ))}
+              </Field>
             </div>
-          </div>
-        )}
+          </section>
 
-        <label className="block">
-          <span className="text-sm text-muted">
-            Replace photos — optional, leave blank to keep the current ones
-          </span>
-          <input
-            type="file"
-            accept="image/*"
-            multiple
-            onChange={(e) => setImages(Array.from(e.target.files))}
-            className="w-full text-sm mt-1"
-          />
-        </label>
+          <section className="flex flex-col gap-5 border-t border-line pt-10">
+            <h2 className="text-xl">What&apos;s included</h2>
+            <AmenityPicker selected={amenities} onToggle={toggleAmenity} />
+          </section>
 
-        {error && <p className="text-danger text-sm">{error}</p>}
+          <section className="flex flex-col gap-5 border-t border-line pt-10">
+            <h2 className="text-xl">Photos</h2>
 
-        <button
-          type="submit"
-          disabled={submitting}
-          className="w-full px-5 py-2 rounded-md bg-brand text-white text-sm font-medium hover:bg-brand-dark disabled:opacity-50"
-        >
-          {submitting ? "Saving changes..." : "Save changes"}
-        </button>
-      </form>
+            {existingImages.length > 0 && (
+              <div>
+                <span className="label">Current photos</span>
+                <ul className="grid grid-cols-3 gap-3 sm:grid-cols-6">
+                  {existingImages.map((path) => (
+                    <li key={path}>
+                      <img
+                        src={path}
+                        alt=""
+                        className="aspect-[4/3] w-full rounded-xl object-cover"
+                      />
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+
+            <PhotoPicker
+              label="Replace photos (optional)"
+              hint="Leave this empty to keep the current photos"
+              files={images}
+              onChange={(e) => setImages(Array.from(e.target.files))}
+            />
+          </section>
+
+          {error && (
+            <p
+              role="alert"
+              className="rounded-xl bg-danger-soft p-3 text-sm text-danger"
+            >
+              {error}
+            </p>
+          )}
+
+          <button
+            type="submit"
+            disabled={submitting}
+            className="btn btn-primary min-h-12 w-full text-base"
+          >
+            {submitting ? "Saving changes..." : "Save changes"}
+          </button>
+        </form>
+      </div>
     </div>
   );
 }
