@@ -2,13 +2,22 @@ import { useState, useEffect } from "react";
 import api from "../api/axios";
 import { useParams } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
-import { CheckCircle2, LayoutDashboard } from "lucide-react";
+import {
+  BedDouble,
+  CheckCircle2,
+  ChevronLeft,
+  CircleAlert,
+  Hospital,
+  LayoutDashboard,
+  MapPin,
+} from "lucide-react";
 import { loadRazorpay } from "../utils/loadRazorpay";
 import AuthForm from "../components/AuthForm";
 import { Link } from "react-router-dom";
 import { DayPicker } from "@daypicker/react";
 import "@daypicker/react/style.css";
 import { AMENITIES } from "../constants";
+import { formatINR, formatKm } from "../utils/format";
 
 //takes dates from range and return a string
 function toApiDateString(date) {
@@ -48,6 +57,7 @@ function PropertyDetail() {
   const [range, setRange] = useState();
   const [bookedRanges, setBookedRanges] = useState([]);
   const [loadError, setLoadError] = useState("");
+  const [activeImage, setActiveImage] = useState(0); // which photo is shown large
   const startDate = range?.from ? toApiDateString(range.from) : "";
   const endDate = range?.to ? toApiDateString(range.to) : "";
 
@@ -89,20 +99,28 @@ function PropertyDetail() {
 
   if (loadError) {
     return (
-      <div className="max-w-6xl mx-auto px-6 py-16 text-center">
-        <p className="text-muted">{loadError}</p>
-        <Link
-          to="/properties"
-          className="inline-block mt-4 px-5 py-2 rounded-md bg-brand text-white text-sm font-medium hover:bg-brand-dark"
-        >
-          Browse properties
+      <div className="container-page py-24 text-center">
+        <p className="text-lg text-muted">{loadError}</p>
+        <Link to="/properties" className="btn btn-primary mt-6">
+          Browse stays
         </Link>
       </div>
     );
   }
 
   if (!property) {
-    return <p className="text-center text-muted mt-12">Loading...</p>;
+    // grey shapes in the same layout as the finished page
+    return (
+      <div className="container-page py-10" role="status">
+        <span className="sr-only">Loading stay...</span>
+        <div className="skeleton h-10 w-2/3" />
+        <div className="skeleton mt-4 h-5 w-1/3" />
+        <div className="mt-8 grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1fr)_24rem]">
+          <div className="skeleton aspect-[16/10] rounded-3xl" />
+          <div className="skeleton h-96 rounded-3xl" />
+        </div>
+      </div>
+    );
   }
 
   const {
@@ -110,11 +128,16 @@ function PropertyDetail() {
     location,
     address,
     pricePerNight,
+    distanceFromAiimsKm,
     description,
     images,
     owner,
     amenities,
   } = property;
+
+  const hasDistance =
+    distanceFromAiimsKm !== undefined && distanceFromAiimsKm !== null;
+  const isOwnListing = Boolean(user && owner && user.id === owner._id);
 
   const nights =
     range?.from && range?.to && range.from.getTime() !== range.to.getTime()
@@ -240,6 +263,7 @@ function PropertyDetail() {
 
   let checkoutBlock = null;
   if (hasOnlyCheckIn) {
+    // find the nearest booking after my check-in, disable days after it
     const upcomingStarts = bookedRanges
       .map((booked) => parseApiDate(booked.startDate))
       .filter((start) => start > range.from)
@@ -253,156 +277,308 @@ function PropertyDetail() {
     : [{ before: today }, ...disabledRanges];
 
   return (
-    <div className="max-w-6xl mx-auto px-6 py-8">
-      <div className="lg:flex lg:gap-10">
-        {/* ---- left column: property info + gallery, grows to fill remaining space ---- */}
-        <div className="lg:flex-1">
-          <h1 className="text-2xl font-semibold text-ink">
+    <div className="container-page py-8 md:py-10">
+      <Link
+        to="/properties"
+        className="inline-flex items-center gap-1 text-sm font-medium text-muted transition-colors hover:text-ink"
+      >
+        <ChevronLeft size={18} aria-hidden="true" />
+        All stays
+      </Link>
+
+      <div className="mt-6 grid grid-cols-1 gap-x-12 gap-y-10 lg:grid-cols-[minmax(0,1fr)_24rem]">
+        {/* ---- left column: what and where ---- */}
+        <div>
+          <h1 className="text-3xl sm:text-4xl">
             {propertyType} in {location}
           </h1>
-          <p className="text-muted mt-1">{address}</p>
-          <p className="text-brand font-medium text-lg mt-2">
-            ₹{pricePerNight} / night
+          <p className="mt-3 flex items-start gap-2 text-muted">
+            <MapPin size={18} className="mt-0.5 shrink-0" aria-hidden="true" />
+            {address}
           </p>
-          <p className="text-ink mt-4">{description}</p>
-          <p className="text-sm text-muted mt-2">Listed by: {owner?.name}</p>
+          {hasDistance && (
+            <span className="chip mt-3 bg-sun-soft text-sun-ink">
+              <Hospital size={14} aria-hidden="true" />
+              {formatKm(distanceFromAiimsKm)} km from AIIMS
+            </span>
+          )}
+
+          {/* gallery: one large photo, thumbnails switch it */}
+          <div className="mt-8">
+            {images && images.length > 0 ? (
+              <>
+                <div className="aspect-[4/3] overflow-hidden rounded-3xl bg-surface sm:aspect-[16/10]">
+                  <img
+                    src={images[activeImage] ?? images[0]}
+                    alt={`${propertyType} photo ${activeImage + 1}`}
+                    className="h-full w-full object-cover"
+                  />
+                </div>
+                {images.length > 1 && (
+                  <ul className="-mx-1 mt-2 grid grid-cols-4 gap-3 p-1 sm:grid-cols-6">
+                    {images.map((img, index) => (
+                      <li key={index}>
+                        <button
+                          type="button"
+                          onClick={() => setActiveImage(index)}
+                          aria-label={`Show photo ${index + 1}`}
+                          aria-current={index === activeImage}
+                          className={`block aspect-[4/3] w-full overflow-hidden rounded-xl ring-2 ring-offset-2 transition ${
+                            index === activeImage
+                              ? "ring-brand"
+                              : "opacity-75 ring-transparent hover:opacity-100"
+                          }`}
+                        >
+                          <img
+                            src={img}
+                            alt=""
+                            loading="lazy"
+                            className="h-full w-full object-cover"
+                          />
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </>
+            ) : (
+              <div className="flex aspect-[16/10] flex-col items-center justify-center gap-2 rounded-3xl bg-surface text-muted">
+                <BedDouble size={36} aria-hidden="true" />
+                <span>No photos yet</span>
+              </div>
+            )}
+          </div>
+
+          <div className="mt-10 flex items-center gap-4 border-y border-line py-5">
+            <span
+              className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-mist font-display text-lg font-semibold text-brand"
+              aria-hidden="true"
+            >
+              {owner?.name?.charAt(0).toUpperCase()}
+            </span>
+            <div>
+              <p className="font-medium text-ink">
+                Listed by {owner?.name || "the owner"}
+              </p>
+              <p className="text-sm text-muted">
+                Their phone number is shared once your booking is confirmed.
+              </p>
+            </div>
+          </div>
+
+          <section className="mt-10">
+            <h2 className="text-2xl">About this place</h2>
+            <p className="mt-3 max-w-prose text-[1.0625rem] leading-relaxed text-ink">
+              {description}
+            </p>
+          </section>
 
           {amenities && amenities.length > 0 && (
-            <div className="mt-6">
-              <h2 className="font-semibold text-ink mb-2">Amenities</h2>
-              <div className="flex flex-wrap gap-3">
+            <section className="mt-10">
+              <h2 className="text-2xl">Amenities</h2>
+              <ul className="mt-4 grid grid-cols-1 gap-x-10 sm:grid-cols-2">
                 {amenities.map((amenity) => {
                   const display = AMENITIES[amenity];
                   const Icon = display?.Icon;
                   return (
-                    <span
+                    <li
                       key={amenity}
-                      className="flex items-center gap-1.5 text-sm px-3 py-1.5 rounded-full bg-surface text-ink border border-line"
+                      className="flex items-center gap-3 border-b border-line py-3.5"
                     >
-                      {Icon && <Icon size={16} className="text-brand" />}
-                      {display?.label || amenity}
-                    </span>
+                      {Icon && (
+                        <Icon
+                          size={20}
+                          className="text-brand"
+                          aria-hidden="true"
+                        />
+                      )}
+                      <span className="font-medium text-ink">
+                        {display?.label || amenity}
+                      </span>
+                    </li>
                   );
                 })}
-              </div>
-            </div>
+              </ul>
+            </section>
           )}
-
-          <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 mt-6">
-            {images &&
-              images.map((img, index) => (
-                <img
-                  key={index}
-                  src={img}
-                  alt={`${propertyType} photo ${index + 1}`}
-                  className="w-full h-40 object-cover rounded-lg"
-                />
-              ))}
-          </div>
         </div>
 
-        {/* ---- right column: booking form, fixed width, stays visible while scrolling ---- */}
-        {user && owner && user.id === owner._id ? (
-          <div className="mt-8 lg:mt-0 lg:w-80 lg:shrink-0 border border-line rounded-lg p-6 h-fit lg:sticky lg:top-6 text-center">
-            <LayoutDashboard size={40} className="text-brand mx-auto" />
-            <h2 className="font-semibold text-ink text-lg mt-3">
-              This is your listing
-            </h2>
-            <p className="text-sm text-muted mt-2">
-              You can&apos;t book your own property. Manage pricing,
-              availability, and bookings from your dashboard.
-            </p>
-            <Link
-              to="/dashboard"
-              className="block w-full px-5 py-2 rounded-md bg-accent text-white text-sm font-medium hover:opacity-90 mt-5"
-            >
-              Go to My Dashboard
-            </Link>
-          </div>
-        ) : (
-          <div className="mt-8 lg:mt-0 lg:w-80 lg:shrink-0 border border-line rounded-lg p-6 h-fit lg:sticky lg:top-6">
-            {showAuthForm ? (
+        {/* ---- right column: booking panel, stays in view while scrolling ---- */}
+        <aside
+          id="book"
+          className="scroll-mt-24 rounded-3xl border border-line bg-white p-6 shadow-float lg:sticky lg:top-24 lg:self-start"
+        >
+          {isOwnListing ? (
+            <div className="py-2 text-center">
+              <span className="mx-auto grid h-14 w-14 place-items-center rounded-full bg-mist text-brand">
+                <LayoutDashboard size={26} aria-hidden="true" />
+              </span>
+              <h2 className="mt-4 text-2xl">This is your listing</h2>
+              <p className="mt-2 text-muted">
+                You can&apos;t book your own place. Manage pricing, availability
+                and bookings from your dashboard.
+              </p>
+              <Link to="/dashboard" className="btn btn-primary mt-6 w-full">
+                Go to dashboard
+              </Link>
+            </div>
+          ) : showAuthForm ? (
+            <div>
+              <h2 className="text-2xl">
+                {authMode === "login"
+                  ? "Log in to reserve"
+                  : "Create your account"}
+              </h2>
+              <p className="mt-1.5 mb-5 text-sm text-muted">
+                Your dates are saved.{" "}
+                {authMode === "login" ? "Log in" : "Sign up"} to continue.
+              </p>
               <AuthForm
                 mode={authMode}
                 compact
                 onSwitchMode={handleSwitchAuthMode}
                 onSuccess={handleAuthSuccess}
               />
-            ) : bookingStatus === "success" ? (
-              <div className="text-center py-4">
-                <CheckCircle2 size={40} className="text-accent mx-auto" />
-                <h2 className="font-semibold text-ink text-lg mt-3">
-                  Booking confirmed!
-                </h2>
-                <p className="text-sm text-muted mt-2">
-                  Your payment was received. You can see this booking under My
-                  Bookings.
-                </p>
-                <button
-                  onClick={handleBookAnother}
-                  className="w-full px-5 py-2 rounded-md border border-line text-ink text-sm font-medium hover:bg-surface mt-5"
-                >
-                  Book another stay
-                </button>
-              </div>
-            ) : (
-              <form onSubmit={handleBookingSubmit}>
-                <h2 className="font-semibold text-ink mb-4">Book this stay</h2>
-                <div className="flex border border-line rounded-md mb-4 overflow-hidden">
-                  <div className="flex-1 px-3 py-2 border-r border-line">
-                    <div className="text-xs font-medium text-muted uppercase tracking-wide">
-                      Check-in
-                    </div>
-                    <div className="text-sm text-ink mt-0.5">
-                      {range?.from ? formatDisplayDate(range.from) : "Add date"}
-                    </div>
-                  </div>
-                  <div className="flex-1 px-3 py-2">
-                    <div className="text-xs font-medium text-muted uppercase tracking-wide">
-                      Check-out
-                    </div>
-                    <div className="text-sm text-ink mt-0.5">
-                      {range?.to && range.from.getTime() !== range.to.getTime()
-                        ? formatDisplayDate(range.to)
-                        : "Add date"}
-                    </div>
+              <button
+                type="button"
+                onClick={() => setShowAuthForm(false)}
+                className="mt-3 w-full text-center text-sm text-muted transition-colors hover:text-ink"
+              >
+                Back to dates
+              </button>
+            </div>
+          ) : bookingStatus === "success" ? (
+            <div className="py-2 text-center">
+              <span className="mx-auto grid h-14 w-14 place-items-center rounded-full bg-accent-soft text-accent">
+                <CheckCircle2 size={30} aria-hidden="true" />
+              </span>
+              <h2 className="mt-4 text-2xl">Booking confirmed</h2>
+              <p className="mt-2 text-muted">
+                Your payment was received. The owner&apos;s phone number is
+                waiting for you in My Bookings.
+              </p>
+              <Link
+                to="/dashboard?tab=bookings"
+                className="btn btn-primary mt-6 w-full"
+              >
+                View my booking
+              </Link>
+              <button
+                onClick={handleBookAnother}
+                className="btn btn-outline mt-3 w-full"
+              >
+                Book another stay
+              </button>
+            </div>
+          ) : (
+            <form onSubmit={handleBookingSubmit}>
+              <p className="flex items-baseline gap-1.5">
+                <span className="font-display text-3xl font-semibold tabular-nums">
+                  {formatINR(pricePerNight)}
+                </span>
+                <span className="text-muted">per night</span>
+              </p>
+
+              <div className="mt-5 grid grid-cols-2 divide-x divide-line overflow-hidden rounded-xl border border-line">
+                <div className="px-3.5 py-2.5">
+                  <div className="text-xs font-semibold text-ink">Check-in</div>
+                  <div
+                    className={`mt-0.5 text-[0.9375rem] ${range?.from ? "text-ink" : "text-muted"}`}
+                  >
+                    {range?.from ? formatDisplayDate(range.from) : "Add date"}
                   </div>
                 </div>
-                {nights > 0 && (
-                  <p className="text-sm text-ink mb-4">
-                    ₹{pricePerNight} × {nights}{" "}
-                    {nights === 1 ? "night" : "nights"} ={" "}
-                    <span className="font-semibold">₹{estimatedTotal}</span>
-                  </p>
-                )}
+                <div className="px-3.5 py-2.5">
+                  <div className="text-xs font-semibold text-ink">
+                    Check-out
+                  </div>
+                  <div
+                    className={`mt-0.5 text-[0.9375rem] ${range?.to && range.from.getTime() !== range.to.getTime() ? "text-ink" : "text-muted"}`}
+                  >
+                    {range?.to && range.from.getTime() !== range.to.getTime()
+                      ? formatDisplayDate(range.to)
+                      : "Add date"}
+                  </div>
+                </div>
+              </div>
+
+              <div className="mt-4 flex justify-center">
                 <DayPicker
+                  className="cal"
                   mode="range"
                   selected={range}
                   onSelect={setRange}
                   excludeDisabled
                   disabled={allDisabled}
                   classNames={{
-                    disabled:
-                      "text-muted/30 line-through bg-surface cursor-not-allowed",
+                    disabled: "line-through cursor-not-allowed",
                   }}
                 />
+              </div>
 
-                <button
-                  type="submit"
-                  disabled={submitting}
-                  className="w-full px-5 py-2 rounded-md bg-accent text-white text-sm font-medium hover:opacity-90 disabled:opacity-50"
+              {nights > 0 && (
+                <div className="mt-4 flex items-start justify-between gap-4 border-t border-line pt-4">
+                  <div>
+                    <p className="font-semibold text-ink">
+                      Total for {nights} {nights === 1 ? "night" : "nights"}
+                    </p>
+                    <p className="text-sm text-muted">
+                      {formatINR(pricePerNight)} × {nights}
+                    </p>
+                  </div>
+                  <p className="font-display text-xl font-semibold tabular-nums">
+                    {formatINR(estimatedTotal)}
+                  </p>
+                </div>
+              )}
+
+              <button
+                type="submit"
+                disabled={submitting}
+                className="btn btn-accent mt-5 min-h-12 w-full text-base"
+              >
+                {submitting ? "Reserving..." : "Reserve & Pay"}
+              </button>
+
+              {bookingStatus === "error" && (
+                <p
+                  role="alert"
+                  className="mt-3 flex items-start gap-2 rounded-xl bg-danger-soft p-3 text-sm text-danger"
                 >
-                  {submitting ? "Reserving..." : "Reserve & Pay"}
-                </button>
+                  <CircleAlert
+                    size={16}
+                    className="mt-0.5 shrink-0"
+                    aria-hidden="true"
+                  />
+                  {bookingError}
+                </p>
+              )}
 
-                {bookingStatus === "error" && (
-                  <p className="text-danger text-sm mt-3">{bookingError}</p>
-                )}
-              </form>
-            )}
-          </div>
-        )}
+              <p className="mt-4 text-center text-[0.8125rem] text-muted">
+                Pay online with Razorpay. The owner&apos;s number is shared once
+                payment is confirmed.
+              </p>
+            </form>
+          )}
+        </aside>
       </div>
+
+      {/* phone only: price and a shortcut to the booking panel, stays at the bottom of the screen */}
+      {!isOwnListing && (
+        <div className="sticky bottom-0 z-30 -mx-5 mt-10 border-t border-line bg-white/95 px-5 py-3 backdrop-blur sm:-mx-8 sm:px-8 lg:hidden">
+          <div className="flex items-center justify-between gap-4">
+            <p>
+              <span className="font-display text-xl font-semibold tabular-nums">
+                {formatINR(pricePerNight)}
+              </span>{" "}
+              <span className="text-sm text-muted">per night</span>
+            </p>
+            <a href="#book" className="btn btn-accent">
+              Check dates
+            </a>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

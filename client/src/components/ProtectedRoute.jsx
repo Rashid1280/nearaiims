@@ -5,7 +5,11 @@ function ProtectedRoute({ children }) {
   const { user, loading } = useAuth();
 
   if (loading) {
-    return <p>Checking session...</p>;
+    return (
+      <p className="py-24 text-center text-muted" role="status">
+        Checking your session...
+      </p>
+    );
   }
 
   if (!user) {

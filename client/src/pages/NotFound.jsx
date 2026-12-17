@@ -2,23 +2,23 @@ import { Link } from "react-router-dom";
 
 function NotFound() {
   return (
-    <div className="max-w-6xl mx-auto px-6 py-16 text-center">
-      <h1 className="text-3xl font-semibold text-ink">Page not found</h1>
-      <p className="text-muted mt-3">
+    <div className="container-page py-24 text-center md:py-32">
+      <p
+        className="font-display text-6xl font-semibold text-brand md:text-7xl"
+        aria-hidden="true"
+      >
+        404
+      </p>
+      <h1 className="mt-4 text-3xl sm:text-4xl">Page not found</h1>
+      <p className="mx-auto mt-3 max-w-md text-muted">
         The page you are looking for does not exist or has moved.
       </p>
-      <div className="flex justify-center gap-3 mt-6">
-        <Link
-          to="/"
-          className="px-5 py-2 rounded-md bg-brand text-white text-sm font-medium hover:bg-brand-dark"
-        >
+      <div className="mt-8 flex flex-wrap justify-center gap-3">
+        <Link to="/" className="btn btn-primary">
           Go home
         </Link>
-        <Link
-          to="/properties"
-          className="px-5 py-2 rounded-md border border-line text-ink text-sm font-medium hover:bg-surface"
-        >
-          Browse properties
+        <Link to="/properties" className="btn btn-outline">
+          Browse stays
         </Link>
       </div>
     </div>
