@@ -1,0 +1,16 @@
+const jwt = require("jsonwebtoken");
+
+// signs a 7-day JWT and stores it in an httpOnly cookie
+module.exports = function setAuthCookie(res, userId) {
+  const token = jwt.sign({ id: userId }, process.env.JWT_SECRET, {
+    expiresIn: "7d",
+  });
+  const isProduction = process.env.NODE_ENV === "production";
+
+  res.cookie("token", token, {
+    httpOnly: true,
+    secure: isProduction,
+    sameSite: isProduction ? "none" : "lax",
+    maxAge: 7 * 24 * 60 * 60 * 1000,
+  });
+};

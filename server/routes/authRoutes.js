@@ -1,9 +1,9 @@
 const express = require("express");
 const bcrypt = require("bcryptjs");
 const User = require("../models/User");
-const jwt = require("jsonwebtoken");
 const { requireAuth } = require("../middleware/auth");
 const AppError = require("../utils/AppError");
+const setAuthCookie = require("../utils/setAuthCookie");
 
 const router = express.Router();
 
@@ -50,19 +50,7 @@ router.post("/login", async (req, res, next) => {
       return next(new AppError("Invalid email or password", 401));
     }
 
-    const token = jwt.sign({ id: user._id }, process.env.JWT_SECRET, {
-      expiresIn: "7d",
-    });
-
-    const isProduction = process.env.NODE_ENV === "production";
-
-    // httpOnly = frontend JS can never read this cookie,only browser can.
-    res.cookie("token", token, {
-      httpOnly: true,
-      secure: isProduction,
-      sameSite: isProduction ? "none" : "lax",
-      maxAge: 7 * 24 * 60 * 60 * 1000,
-    });
+    setAuthCookie(res, user._id);
 
     res.status(200).json({
       user: { id: user._id, name: user.name, email: user.email },
