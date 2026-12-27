@@ -4,6 +4,8 @@ const User = require("../models/User");
 const { requireAuth } = require("../middleware/auth");
 const AppError = require("../utils/AppError");
 const setAuthCookie = require("../utils/setAuthCookie");
+const { OAuth2Client } = require("google-auth-library");
+const googleClient = new OAuth2Client(process.env.GOOGLE_CLIENT_ID);
 
 const router = express.Router();
 
@@ -52,6 +54,52 @@ router.post("/login", async (req, res, next) => {
 
     setAuthCookie(res, user._id);
 
+    res.status(200).json({
+      user: { id: user._id, name: user.name, email: user.email },
+    });
+  } catch (error) {
+    next(error);
+  }
+});
+
+// GOOGLE LOGIN: frontend sends the ID token Google gave it
+router.post("/google", async (req, res, next) => {
+  try {
+    const { credential } = req.body;
+    if (!credential) {
+      return next(new AppError("Google credential is required", 400));
+    }
+
+    // verifyIdToken checks the signature, expiry, issuer and audience
+    let payload;
+    try {
+      const ticket = await googleClient.verifyIdToken({
+        idToken: credential,
+        audience: process.env.GOOGLE_CLIENT_ID,
+      });
+      payload = ticket.getPayload();
+    } catch {
+      return next(new AppError("Invalid Google token", 401));
+    }
+
+    const { sub, email, email_verified, name } = payload;
+    if (!email_verified) {
+      return next(new AppError("Google email is not verified", 401));
+    }
+
+    // 1) returning Google user  2) existing email account  3) brand new user
+    let user = await User.findOne({ googleId: sub });
+    if (!user) {
+      user = await User.findOne({ email });
+      if (user) {
+        user.googleId = sub; // link Google to the existing account
+        await user.save();
+      } else {
+        user = await User.create({ name, email, googleId: sub });
+      }
+    }
+
+    setAuthCookie(res, user._id);
     res.status(200).json({
       user: { id: user._id, name: user.name, email: user.email },
     });
