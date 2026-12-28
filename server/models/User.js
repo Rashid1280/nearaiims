@@ -13,11 +13,18 @@ const userSchema = new mongoose.Schema(
     },
     passwordHash: {
       type: String,
-      required: true,
+      // only needed for email/password accounts; Google users have none
+      required: function () {
+        return !this.googleId;
+      },
     },
     phone: {
       type: String,
-      required: true,
+    },
+    googleId: {
+      type: String,
+      unique: true,
+      sparse: true, // lets many users have no googleId without clashing
     },
   },
   { timestamps: true },
