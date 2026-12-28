@@ -43,7 +43,8 @@ router.post("/login", async (req, res, next) => {
     const { email, password } = req.body;
 
     const user = await User.findOne({ email });
-    if (!user) {
+    // Google-only users have no passwordHash to compare against
+    if (!user || !user.passwordHash) {
       return next(new AppError("Invalid email or password", 401));
     }
 
