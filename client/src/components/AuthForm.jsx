@@ -5,6 +5,7 @@ import api from "../api/axios";
 import { useAuth } from "../context/AuthContext";
 import Field from "./Field";
 import heroImage from "../assets/hero.webp";
+import { GoogleLogin } from "@react-oauth/google";
 
 // Shared login/signup form. Used standalone on /login and /register,
 // and inline when a logged-out user tries to book a property.
@@ -41,6 +42,20 @@ function AuthForm({ mode, onSuccess, onSwitchMode, compact = false }) {
       setError(err.response?.data?.message || "Something went wrong");
     } finally {
       setSubmitting(false);
+    }
+  }
+
+  // Google gives us a signed ID token; our backend verifies it
+  async function handleGoogleSuccess(credentialResponse) {
+    setError("");
+    try {
+      const response = await api.post("/api/auth/google", {
+        credential: credentialResponse.credential,
+      });
+      setUser(response.data.user);
+      onSuccess();
+    } catch (err) {
+      setError(err.response?.data?.message || "Google sign-in failed");
     }
   }
 
@@ -144,7 +159,30 @@ function AuthForm({ mode, onSuccess, onSwitchMode, compact = false }) {
     </form>
   );
 
-  if (compact) return form;
+  const googleSection = (
+    <div className="mt-6">
+      <div className="mb-4 flex items-center gap-3 text-sm text-muted">
+        <span className="h-px flex-1 bg-line" />
+        or
+        <span className="h-px flex-1 bg-line" />
+      </div>
+      <div className="flex justify-center">
+        <GoogleLogin
+          onSuccess={handleGoogleSuccess}
+          onError={() => setError("Google sign-in failed")}
+          text="continue_with"
+        />
+      </div>
+    </div>
+  );
+
+  if (compact)
+    return (
+      <>
+        {form}
+        {googleSection}
+      </>
+    );
 
   return (
     <div className="container-page py-10 md:py-16">
@@ -160,6 +198,7 @@ function AuthForm({ mode, onSuccess, onSwitchMode, compact = false }) {
           </p>
 
           {form}
+          {googleSection}
 
           <p className="mt-6 text-sm text-muted">
             {mode === "register"
