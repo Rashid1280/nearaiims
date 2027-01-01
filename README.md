@@ -3,6 +3,7 @@
 A MERN-stack platform connecting patients and families visiting AIIMS Raipur for treatment with owners renting short-term homes nearby, with Razorpay payments in test mode.
 
 **Live demo:** [nearaiims.vercel.app](https://nearaiims.vercel.app)
+The backend runs on a free server, so the first load can take about a minute.
 
 ## Screenshots
 
@@ -187,7 +188,7 @@ npm install
 Create a `.env` file in `server/`:
 
 ```
-MONGO_URI=your_mongodb_connection_string
+MONGO_URI=mongodb://localhost:27017/stayfinder_dev
 JWT_SECRET=your_jwt_secret
 PORT=5000
 NODE_ENV=development
