@@ -511,7 +511,7 @@ function PropertyDetail() {
                   excludeDisabled
                   disabled={allDisabled}
                   classNames={{
-                    disabled: "line-through cursor-not-allowed",
+                    disabled: "rdp-disabled line-through cursor-not-allowed",
                   }}
                 />
               </div>
